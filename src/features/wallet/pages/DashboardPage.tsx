@@ -5,7 +5,7 @@ import { BalanceCard } from '../components/BalanceCard';
 import { RateCard } from '../components/RateCard';
 
 // Dashboard (FE-3): junta los BalanceCard y el RateCard usando mocks.
-// Cuando GET /api/wallet y GET /api/rates estén listos, estos mocks
+// Cuando conectemos GET /api/wallet/balances y GET /api/rates, estos mocks
 // se reemplazan por llamadas reales con axios (apiClient), y ahí se suman
 // los estados de carga y de error con reintento.
 // Sin padding propio: AppLayout ya le pone márgenes al contenido de cada página.
@@ -26,16 +26,13 @@ export default function DashboardPage() {
       </div>
 
       {/* Estado vacío: si no hay saldos, mostramos un mensaje en vez de una grilla vacía */}
-      {mockBalances.length === 0 ? (
+      {mockBalances.balances.length === 0 ? (
         <p className="text-sm text-muted">Todavía no tenés saldos para mostrar.</p>
       ) : (
         <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {mockBalances.map((balance) => (
-            <BalanceCard
-              key={balance.currency}
-              currency={balance.currency}
-              amount={balance.amount}
-            />
+          {/* Cada saldo trae `code` (USD/EUR/ARS); el walletId viene una sola vez en la respuesta */}
+          {mockBalances.balances.map((balance) => (
+            <BalanceCard key={balance.code} currency={balance.code} amount={balance.amount} />
           ))}
         </section>
       )}

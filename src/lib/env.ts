@@ -3,7 +3,7 @@
  * Nunca poner API keys acá: los proveedores de tasas y de IA viven en el backend.
  */
 export const env = {
-  /** URL base del backend en Railway (ej. https://escalapay-backend.up.railway.app) */
+  /** URL base del backend en Railway, CON el prefijo /api (ej. https://escalapay-backend.up.railway.app/api) */
   apiUrl: import.meta.env.VITE_API_URL ?? '',
 
   /**

@@ -11,6 +11,20 @@ describe('formatMoney', () => {
     expect(formatMoney(0.5, 'EUR')).toContain('0,50');
   });
 
+  it('acepta montos como string, tal como llegan de la API', () => {
+    expect(formatMoney('1500.50', 'USD')).toContain('1.500,50');
+    expect(formatMoney('0.5', 'EUR')).toContain('0,50');
+  });
+
+  it('no pierde precisión en montos que un number no puede representar', () => {
+    expect(formatMoney('9007199254740993.00', 'USD')).toContain('9.007.199.254.740.993,00');
+  });
+
+  it('muestra un guion ante un monto vacío o no numérico', () => {
+    expect(formatMoney('', 'USD')).toBe('—');
+    expect(formatMoney('abc', 'USD')).toBe('—');
+  });
+
   it('maneja montos negativos (operaciones reversas)', () => {
     const formatted = formatMoney(-20, 'USD');
     expect(formatted).toContain('20,00');
@@ -21,10 +35,6 @@ describe('formatMoney', () => {
   it('acepta montos como string con muchos decimales', () => {
     expect(formatMoney('1200.50000000', 'USD')).toContain('1.200,50');
     expect(formatMoney('800000.00000000', 'ARS')).toContain('800.000,00');
-  });
-
-  it('devuelve un guion si el string no es un número válido', () => {
-    expect(formatMoney('abc', 'USD')).toBe('—');
   });
 });
 
