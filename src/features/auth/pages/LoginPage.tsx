@@ -1,13 +1,22 @@
-import { PlaceholderPage } from '../../../app/PlaceholderPage';
+import { Link } from 'react-router-dom';
+import { AuthShell } from '../components/AuthShell';
+import { LoginForm } from '../components/LoginForm';
 
 export default function LoginPage() {
   return (
-    <PlaceholderPage
+    <AuthShell
       title="Iniciar sesión"
-      sprint="Sprint 1"
-      owner="Caro (Front 1)"
-      task="FE-2"
-      description="Formulario con validación, errores del backend (credenciales inválidas, servicio caído) y persistencia de sesión."
-    />
+      subtitle="Ingresá a tu billetera para ver tus saldos."
+      footer={
+        <>
+          ¿No tenés cuenta?{' '}
+          <Link to="/register" className="font-medium text-brand-600 hover:text-brand-700">
+            Registrate
+          </Link>
+        </>
+      }
+    >
+      <LoginForm />
+    </AuthShell>
   );
 }

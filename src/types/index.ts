@@ -20,7 +20,8 @@ export interface User {
   id: string;
   email: string;
   name: string;
-  createdAt: string;
+  /** Opcional: el front no lo usa en el Sprint 1 y el backend aún no confirmó si lo envía */
+  createdAt?: string;
 }
 
 export interface AuthResponse {
@@ -28,19 +29,47 @@ export interface AuthResponse {
   user: User;
 }
 
-export interface Balance {
-  walletId: string;
-  currency: Currency;
-  amount: string;
+/** Body de POST /auth/login (BORRADOR del contrato: confirmar con el backend) */
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+/** Body de POST /auth/register (BORRADOR del contrato: confirmar con el backend) */
+export interface RegisterRequest {
+  name: string;
+  email: string;
+  password: string;
 }
 
 /**
- * Cotización con vigencia de 60 segundos (FE-4).
- * `expiresAt` es la base del countdown visible en la UI.
+ * MONTOS: viajan como string en la API (acuerdo con el backend) para no perder
+ * precisión con los NUMERIC de PostgreSQL. En el front NO se hacen cuentas con
+ * Number sobre dinero: solo se convierte para mostrar (ver formatMoney).
  */
+export type Money = string;
+
+/**
+ * Un saldo tal como lo devuelve GET /api/wallet/balances (contrato confirmado por el backend).
+ * Ojo: `symbol` NO sirve para mostrar dinero (USD y ARS comparten "$"); usar formatMoney.
+ */
+export interface Balance {
+  code: Currency;
+  name: string;
+  symbol: string;
+  amount: Money;
+}
+
+/** Respuesta de GET /api/wallet/balances: el usuario se identifica por el token, no se envía walletId */
+export interface WalletBalancesResponse {
+  walletId: string;
+  balances: Balance[];
+}
+
 export interface Quote {
   from: Currency;
   to: Currency;
+  /** PENDIENTE: confirmar con el backend si las tasas también viajan como string */
   rate: number;
   /** Frankfurter / ExchangeRate-API */
   provider: string;
@@ -62,9 +91,9 @@ export interface Transaction {
   type: TransactionType;
   status: TransactionStatus;
   fromCurrency: Currency;
-  fromAmount: number;
+  fromAmount: Money;
   toCurrency: Currency;
-  toAmount: number;
+  toAmount: Money;
   rate: number | null;
   provider: string | null;
   createdAt: string;
@@ -87,6 +116,19 @@ export interface ApiError {
   message: string;
   code?: string;
 }
+
+/**
+ * Códigos de error de autenticación que el front sabe interpretar.
+ * Los 4 primeros los envía el backend (BORRADOR del contrato); NETWORK_ERROR y
+ * UNKNOWN los genera el front cuando no hay respuesta o llega algo inesperado.
+ */
+export type AuthErrorCode =
+  | 'VALIDATION_ERROR'
+  | 'INVALID_CREDENTIALS'
+  | 'EMAIL_ALREADY_EXISTS'
+  | 'INVALID_TOKEN'
+  | 'NETWORK_ERROR'
+  | 'UNKNOWN';
 
 /* --- Chatbot (FE-7) --- */
 

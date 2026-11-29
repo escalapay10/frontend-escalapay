@@ -1,1 +1,129 @@
-Readme exam
+# Escala Pay — Frontend
+
+Billetera digital multidivisa (USD, EUR, ARS) pensada para viajeros. Este repositorio contiene **solo el frontend**; el backend (Express + PostgreSQL) vive en su propio repositorio.
+
+> Proyecto Final Full Stack de Henry · Equipo **Escala Pay**.
+> Todas las operaciones son simuladas: no se usa dinero real.
+
+## Stack
+
+- React 19 + TypeScript (archivos `.tsx`) creado con Vite
+- React Router, axios, Tailwind CSS
+- Vitest + React Testing Library
+- ESLint + Prettier
+- Despliegue en Vercel
+
+## Requisitos
+
+- Node.js **20.19 o superior** (o 22.12+), requisito de Vite
+- npm
+
+## Instalación y setup local
+
+```bash
+# 1. Clonar el repositorio y entrar a la carpeta
+git clone https://github.com/escalapay10/frontend-escalapay.git
+cd frontend-escalapay
+
+# 2. Instalar dependencias
+npm install
+
+# 3. Crear el archivo de variables de entorno
+cp .env.example .env          # en Windows (PowerShell): copy .env.example .env
+
+# 4. Levantar el servidor de desarrollo
+npm run dev
+```
+
+La app queda disponible en `http://localhost:5173`.
+
+## Variables de entorno
+
+Solo las variables con prefijo `VITE_` llegan al navegador. **Nunca** se guardan API keys en el frontend: las claves de los proveedores de tasas y de IA viven únicamente en el backend.
+
+| Variable         | Descripción                                                                        |
+| ---------------- | ---------------------------------------------------------------------------------- |
+| `VITE_API_URL`   | URL base del backend **incluyendo el prefijo `/api`** (ej. `https://escalapay-backend.up.railway.app/api`) |
+| `VITE_USE_MOCKS` | `true` usa datos simulados (sin backend); `false` usa el backend real en `VITE_API_URL` |
+
+### Probar sin backend (mocks)
+
+Con `VITE_USE_MOCKS=true` el login y el registro funcionan contra un backend simulado en memoria. Usuario de prueba:
+
+- Email: `demo@escalapay.com`
+- Contraseña: `Demo1234`
+
+Los usuarios que registres con el mock se pierden al recargar la página (a propósito: no se guardan contraseñas en el navegador).
+
+Para conectar con el backend real: `VITE_USE_MOCKS=false` y `VITE_API_URL` apuntando a Railway. Después de cambiar un `.env` hay que reiniciar `npm run dev`.
+
+> **Vercel:** Vite incorpora las variables `VITE_*` en el momento del build. Si cambiás una en _Settings → Environment Variables_, hay que **volver a desplegar** para que tenga efecto.
+
+## Scripts
+
+| Comando                | Qué hace                                       |
+| ---------------------- | ---------------------------------------------- |
+| `npm run dev`          | Servidor de desarrollo                         |
+| `npm run build`        | Verifica tipos (`tsc -b`) y genera el build    |
+| `npm run preview`      | Sirve el build de producción localmente        |
+| `npm test`             | Ejecuta los tests (Vitest) una vez             |
+| `npm run test:watch`   | Tests en modo watch                            |
+| `npm run lint`         | ESLint                                         |
+| `npm run format`       | Formatea con Prettier                          |
+| `npm run format:check` | Verifica el formato sin modificar archivos     |
+
+## Estructura del proyecto
+
+```
+src/
+├── app/            Router, providers y páginas globales (404, placeholder)
+├── components/
+│   ├── layout/     AppLayout y Navbar
+│   └── ui/         Button, Input, Select, Spinner, ErrorMessage
+├── features/
+│   ├── auth/       Login, registro, sesión y guards de rutas
+│   ├── wallet/     Dashboard de balances
+│   ├── operations/ Cotizador y operaciones (Sprint 2)
+│   ├── transactions/ Historial de movimientos (Sprint 2)
+│   └── rates/      Gráfico de historial de tasas (Sprint 2)
+├── lib/            apiClient (axios), env y formateo
+├── types/          Tipos compartidos con el backend
+└── styles/         Tokens de diseño (Tailwind)
+```
+
+## Autenticación
+
+Endpoints del backend (todos bajo el prefijo `/api`, que va en `VITE_API_URL`):
+
+- `POST /auth/register` y `POST /auth/login` → devuelven `{ token, user }`.
+- `GET /auth/me` → ruta protegida; el front la usa para validar la sesión guardada al cargar la página.
+
+Cómo funciona en el front:
+
+- El token (JWT, dura 1 día y **no hay refresh token**) se envía en cada request con `Authorization: Bearer <token>` (interceptor de axios).
+- Al cargar la página, si hay una sesión guardada se valida con `/auth/me`. Mientras tanto los guards muestran un spinner y no redirigen, para no expulsar a un usuario válido al recargar. Si el token venció, se limpia la sesión y se redirige a `/login`. Si no hay conexión para validar, se conserva la sesión (el backend vuelve a verificar el token en cada request).
+- Si cualquier request protegido responde `401`, se cierra la sesión dentro de React y el guard redirige a `/login` **sin recargar la página**. En login y registro un `401` solo significa "datos incorrectos".
+- Rutas privadas (`/dashboard`, etc.): sin sesión redirigen a `/login`. Con sesión, `/login` y `/register` redirigen al dashboard (o a la página que se quería ver).
+- Los errores se interpretan por `code` (`INVALID_CREDENTIALS`, `EMAIL_ALREADY_EXISTS`, ...) y no por el texto del backend. El mensaje de credenciales incorrectas es el mismo para email inexistente y contraseña errónea.
+- Contraseña: mínimo 8 caracteres (misma regla que el backend).
+
+## Montos
+
+Los montos viajan como **string** en la API para no perder precisión con los `NUMERIC` de PostgreSQL. En el front no se hacen cuentas con `Number` sobre dinero: solo se convierte para mostrar con `formatMoney` (`src/lib/format.ts`).
+
+## Despliegue en Vercel
+
+1. Importar el repositorio en Vercel (framework: Vite).
+2. En _Settings → Environment Variables_ definir `VITE_API_URL` (URL del backend en Railway) y `VITE_USE_MOCKS=false`.
+3. `vercel.json` ya incluye el rewrite que necesita una SPA para que las rutas funcionen al recargar.
+
+## Flujo de trabajo
+
+- Nadie trabaja directo sobre `main`: ramas por persona/feature y Pull Request con revisión cruzada.
+- Commits descriptivos con convención: `feat:`, `fix:`, `chore:`, `docs:`, `test:`.
+- Antes de abrir un PR: `npm run build && npm test && npm run lint`.
+
+## Equipo
+
+Frontend: Carolina Betlienski y Sebastián Machello.
+Equipo completo: Carolina Betlienski, Matías Gaitan, Sebastián Machello, Yeiny Zapata.

@@ -1,4 +1,6 @@
 import { NavLink } from 'react-router-dom';
+import { useAuth } from '../../features/auth/useAuth';
+import { Button } from '../ui/Button';
 
 const links = [
   { to: '/dashboard', label: 'Dashboard' },
@@ -8,12 +10,14 @@ const links = [
 ];
 
 function linkClasses(isActive: boolean): string {
-  return `rounded-md px-2 py-1 text-sm transition-colors ${
+  return `inline-flex min-h-11 items-center rounded-md px-3 text-sm transition-colors ${
     isActive ? 'font-medium text-brand-700' : 'text-muted hover:text-ink'
   }`;
 }
 
 export function Navbar() {
+  const { user, logout } = useAuth();
+
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-card/90 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
@@ -34,11 +38,17 @@ export function Navbar() {
           ))}
         </nav>
 
-        {/*
-          FE-2 (Caro): acá va el menú de usuario con el email y el botón de logout,
-          usando useAuth(). Por ahora queda un espacio para no tocar el layout después.
-        */}
-        <div className="hidden w-24 justify-end md:flex" aria-hidden="true" />
+        {/* Menú de usuario: el nombre se oculta en pantallas chicas, el logout siempre se ve */}
+        <div className="flex items-center gap-3">
+          {user && (
+            <span className="hidden text-sm text-muted md:inline" title={user.email}>
+              {user.name}
+            </span>
+          )}
+          <Button variant="secondary" size="md" className="min-h-11" onClick={logout}>
+            Cerrar sesión
+          </Button>
+        </div>
       </div>
 
       {/* Navegación móvil: scroll horizontal para que sea usable desde celular (FE-3) */}
