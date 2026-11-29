@@ -1,6 +1,6 @@
 import { Navigate, createBrowserRouter } from 'react-router-dom';
 import { AppLayout } from '../components/layout/AppLayout';
-import { ProtectedRoute } from '../features/auth/ProtectedRoute';
+import { ProtectedRoute, PublicOnlyRoute } from '../features/auth/ProtectedRoute';
 import LoginPage from '../features/auth/pages/LoginPage';
 import RegisterPage from '../features/auth/pages/RegisterPage';
 import DashboardPage from '../features/wallet/pages/DashboardPage';
@@ -14,7 +14,7 @@ import { NotFoundPage } from './NotFoundPage';
  * todas las rutas existen desde el inicio; las que aún no están construidas
  * renderizan un placeholder. Así evitamos renombrar rutas a mitad del Sprint 2.
  *
- * - /login y /register → públicas (FE-2: Caro)
+ * - /login y /register → públicas (FE-2: Caro); con sesión activa redirigen al dashboard
  * - resto → protegidas por ProtectedRoute
  */
 export const router = createBrowserRouter([
@@ -57,7 +57,21 @@ export const router = createBrowserRouter([
       },
     ],
   },
-  { path: '/login', element: <LoginPage /> },
-  { path: '/register', element: <RegisterPage /> },
+  {
+    path: '/login',
+    element: (
+      <PublicOnlyRoute>
+        <LoginPage />
+      </PublicOnlyRoute>
+    ),
+  },
+  {
+    path: '/register',
+    element: (
+      <PublicOnlyRoute>
+        <RegisterPage />
+      </PublicOnlyRoute>
+    ),
+  },
   { path: '*', element: <NotFoundPage /> },
 ]);
