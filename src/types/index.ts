@@ -86,7 +86,6 @@ export interface Rate {
   respondedAt: string;
 }
 
-
 export interface Transaction {
   id: string;
   type: TransactionType;
