@@ -1,17 +1,19 @@
 import { Link } from 'react-router-dom';
-import { mockBalances } from '../mocks/balances.mock';
-import { mockRate } from '../mocks/rate.mock';
+import { ErrorMessage } from '../../../components/ui/ErrorMessage';
+import { Spinner } from '../../../components/ui/Spinner';
 import { BalanceCard } from '../components/BalanceCard';
 import { RateCard } from '../components/RateCard';
+import { mockRate } from '../mocks/rate.mock';
+import { useBalances } from '../useBalances';
 
-// Dashboard (FE-3): junta los BalanceCard y el RateCard usando mocks.
-// Cuando conectemos GET /api/wallet/balances y GET /api/rates, estos mocks
-// se reemplazan por llamadas reales con axios (apiClient), y ahí se suman
-// los estados de carga y de error con reintento.
+// Dashboard (FE-3): saldos reales de GET /api/wallet/balances, con estados de
+// carga, error (con reintento) y "sin fondos". La tasa sigue con mock: el
+// endpoint GET /api/rates todavía no está expuesto por el backend.
 // Sin padding propio: AppLayout ya le pone márgenes al contenido de cada página.
-// Colores: usa los tokens del equipo (styles/index.css).
 
 export default function DashboardPage() {
+  const { state, reload } = useBalances();
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -25,16 +27,31 @@ export default function DashboardPage() {
         </Link>
       </div>
 
-      {/* Estado vacío: si no hay saldos, mostramos un mensaje en vez de una grilla vacía */}
-      {mockBalances.balances.length === 0 ? (
-        <p className="text-sm text-muted">Todavía no tenés saldos para mostrar.</p>
-      ) : (
-        <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {/* Cada saldo trae `code` (USD/EUR/ARS); el walletId viene una sola vez en la respuesta */}
-          {mockBalances.balances.map((balance) => (
-            <BalanceCard key={balance.code} currency={balance.code} amount={balance.amount} />
-          ))}
-        </section>
+      {state.status === 'loading' && (
+        <div className="flex items-center gap-3 text-sm text-muted">
+          <Spinner className="h-5 w-5 text-brand-600" label="Cargando saldos" />
+          Cargando tus saldos…
+        </div>
+      )}
+
+      {state.status === 'error' && (
+        <ErrorMessage title="No pudimos cargar tus saldos" onRetry={reload}>
+          {state.message}
+        </ErrorMessage>
+      )}
+
+      {state.status === 'success' && (
+        <>
+          <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {state.data.balances.map((balance) => (
+              <BalanceCard key={balance.code} currency={balance.code} amount={balance.amount} />
+            ))}
+          </section>
+          {/* Tres saldos en 0.00 no es un estado vacío: se muestran igual, con una aclaración */}
+          {!state.data.hasFunds && (
+            <p className="text-sm text-muted">Todavía no tenés fondos en tu billetera.</p>
+          )}
+        </>
       )}
 
       <section>

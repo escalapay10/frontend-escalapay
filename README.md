@@ -46,6 +46,15 @@ Solo las variables con prefijo `VITE_` llegan al navegador. **Nunca** se guardan
 | `VITE_API_URL`   | URL base del backend **incluyendo el prefijo `/api`** (ej. `https://escalapay-backend.up.railway.app/api`) |
 | `VITE_USE_MOCKS` | `true` usa datos simulados (sin backend); `false` usa el backend real en `VITE_API_URL` |
 
+### Conexión con el backend: dos modos
+
+| Modo | `VITE_API_URL` | Cuándo conviene |
+| ---- | -------------- | --------------- |
+| Directo | `https://back-escalapay-production.up.railway.app/api` | Cuando el backend ya habilitó CORS para el origen del front |
+| Proxy | `/api` | Siempre funciona: las llamadas las reenvía el servidor de Vite (desarrollo) o Vercel (producción) al backend, así el navegador ve un solo origen y no aplica CORS |
+
+El proxy está configurado en `vite.config.ts` (desarrollo) y en `vercel.json` (producción). Cambiar de modo es solo cambiar esa variable, y recordar reiniciar `npm run dev` o volver a desplegar en Vercel.
+
 ### Probar sin backend (mocks)
 
 Con `VITE_USE_MOCKS=true` el login y el registro funcionan contra un backend simulado en memoria. Usuario de prueba:
@@ -106,6 +115,12 @@ Cómo funciona en el front:
 - Rutas privadas (`/dashboard`, etc.): sin sesión redirigen a `/login`. Con sesión, `/login` y `/register` redirigen al dashboard (o a la página que se quería ver).
 - Los errores se interpretan por `code` (`INVALID_CREDENTIALS`, `EMAIL_ALREADY_EXISTS`, ...) y no por el texto del backend. El mensaje de credenciales incorrectas es el mismo para email inexistente y contraseña errónea.
 - Contraseña: mínimo 8 caracteres (misma regla que el backend).
+
+## Saldos (dashboard)
+
+El dashboard pide `GET /api/wallet/balances` apenas hay sesión (el usuario se identifica por el token; nunca se envía un `walletId`). La pantalla consume un ViewModel (`balances.viewmodel.ts`) con las monedas siempre en el orden USD, EUR, ARS y maneja tres estados: **cargando**, **error con reintento** y **éxito**. Tres saldos en `0.00` se muestran como saldos (con la aclaración "Todavía no tenés fondos"), no como un estado vacío.
+
+Con `VITE_USE_MOCKS=true` el usuario demo (`demo@escalapay.com`) tiene USD 1000.00 y una cuenta nueva arranca en cero.
 
 ## Montos
 
