@@ -2,7 +2,7 @@ import type { Rate } from '../../../types';
 import { formatRate } from '../../../lib/format';
 
 // Tarjeta que muestra la tasa de cambio del dashboard: par de monedas,
-// proveedor y "hace X min" calculado a partir de respondedAt (momento
+// proveedor y "consultado hace X min" calculado a partir de respondedAt (momento
 // en que respondió el back, no la fecha del proveedor).
 // Las props usan el tipo compartido `Rate` (types/index.ts): si el contrato
 // cambia, TypeScript avisa acá también en vez de pasar en silencio.
@@ -13,13 +13,13 @@ function minutesAgo(respondedAt: string): number {
   return Math.floor(diffMs / 1000 / 60);
 }
 
-// Arma el texto "hace X min". Si la fecha es inválida (NaN) no muestra
-// "hace NaN min", sino un texto neutro.
+// Arma el texto "consultado hace X min". Si la fecha es inválida (NaN) no muestra
+// "consultado hace NaN min", sino un texto neutro.
 function agoText(respondedAt: string): string {
   const minutes = minutesAgo(respondedAt);
-  if (Number.isNaN(minutes)) return 'sin fecha de actualización';
-  if (minutes < 1) return 'actualizado hace instantes';
-  return `actualizado hace ${minutes} min`;
+  if (Number.isNaN(minutes)) return 'sin fecha de consulta';
+  if (minutes < 1) return 'consultado hace instantes';
+  return `consultado hace ${minutes} min`;
 }
 
 export function RateCard({ from, to, rate, provider, respondedAt }: Rate) {
