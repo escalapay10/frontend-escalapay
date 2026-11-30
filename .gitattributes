@@ -1,0 +1,2 @@
+# Fuerza saltos de línea LF en todo el repo (en Windows Git los convertía a CRLF y format:check fallaba)
+* text=auto eol=lf
