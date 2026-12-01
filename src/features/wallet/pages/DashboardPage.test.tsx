@@ -4,14 +4,30 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BalancesState } from '../useBalances';
 import { useBalances } from '../useBalances';
+import type { RateState } from '../useRate';
+import { useRate } from '../useRate';
 import DashboardPage from './DashboardPage';
 
 vi.mock('../useBalances');
+vi.mock('../useRate');
 
 const reload = vi.fn();
+const reloadRate = vi.fn();
 
-function showState(state: BalancesState) {
+const rateOk: RateState = {
+  status: 'success',
+  data: {
+    from: 'USD',
+    to: 'ARS',
+    rate: 1050.25,
+    provider: 'frankfurter',
+    respondedAt: new Date().toISOString(),
+  },
+};
+
+function showState(state: BalancesState, rateState: RateState = rateOk) {
   vi.mocked(useBalances).mockReturnValue({ state, reload });
+  vi.mocked(useRate).mockReturnValue({ state: rateState, reload: reloadRate });
   render(
     <MemoryRouter>
       <DashboardPage />
@@ -60,5 +76,30 @@ describe('DashboardPage', () => {
     showState({ status: 'success', data: view('0.00') });
     expect(screen.getByText('USD')).toBeInTheDocument();
     expect(screen.getByText(/Todavía no tenés fondos/)).toBeInTheDocument();
+  });
+
+  it('muestra la tasa real que devuelve el back', () => {
+    showState({ status: 'success', data: view('1000.00') });
+    expect(screen.getByText(/1 USD = 1\.050,2500 ARS/)).toBeInTheDocument();
+    expect(screen.getByText(/consultado hace instantes/)).toBeInTheDocument();
+  });
+
+  it('mientras carga la tasa muestra su propio indicador', () => {
+    showState({ status: 'success', data: view('1000.00') }, { status: 'loading' });
+    expect(screen.getByRole('status', { name: 'Cargando tasa de cambio' })).toBeInTheDocument();
+  });
+
+  it('si falla la tasa los saldos se siguen viendo y se puede reintentar solo la tasa', async () => {
+    const user = userEvent.setup();
+    showState(
+      { status: 'success', data: view('1000.00') },
+      { status: 'error', message: 'No pudimos obtener una tasa de cambio confiable.' },
+    );
+
+    expect(screen.getByText(/1\.000,00/)).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('No pudimos cargar la tasa de cambio');
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(reloadRate).toHaveBeenCalledTimes(1);
+    expect(reload).not.toHaveBeenCalled();
   });
 });
