@@ -22,11 +22,12 @@ export function RateCard({ from, to, rate, provider, respondedAt }: Rate) {
   }, []);
 
   return (
-    <div className="rounded-xl border border-line bg-card p-4 shadow-sm">
-      <p className="text-sm text-muted">
+    <div className="rounded-xl border border-line bg-card p-6 shadow-sm">
+      <p className="text-sm font-medium text-muted">Tasa de cambio</p>
+      <p className="mt-2 text-3xl font-semibold text-ink">
         1 {from} = {formatRate(rate)} {to}
       </p>
-      <p className="text-xs text-muted">
+      <p className="mt-3 text-xs text-muted">
         {provider} · {agoText(respondedAt, now)}
       </p>
     </div>
