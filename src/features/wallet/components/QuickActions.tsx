@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 
-// Operaciones rápidas del dashboard: Comprar / Vender / Intercambiar, como tarjetas.
-// Por ahora las tres llevan a /operations (la pantalla se arma en FE-4); cuando
+// Operaciones rápidas del dashboard: Comprar / Intercambiar, como tarjetas.
+// Por ahora las dos llevan a /operations (la pantalla se arma en FE-4); cuando
 // exista, cada una podrá abrirla con el tipo de operación ya elegido.
 
 const ACTIONS = [
@@ -10,12 +10,6 @@ const ACTIONS = [
     description: 'Comprar moneda',
     symbol: '+',
     iconStyle: 'bg-emerald-100 text-emerald-700',
-  },
-  {
-    label: 'Vender',
-    description: 'Vender moneda',
-    symbol: '−',
-    iconStyle: 'bg-rose-100 text-rose-700',
   },
   {
     label: 'Intercambiar',
@@ -27,7 +21,7 @@ const ACTIONS = [
 
 export function QuickActions() {
   return (
-    <nav aria-label="Operaciones rápidas" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <nav aria-label="Operaciones rápidas" className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {ACTIONS.map(({ label, description, symbol, iconStyle }) => (
         // aria-label deja el nombre accesible limpio ("Comprar") aunque la tarjeta tenga más texto
         <Link

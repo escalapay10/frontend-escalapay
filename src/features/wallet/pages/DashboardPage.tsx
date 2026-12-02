@@ -2,9 +2,7 @@ import { ErrorMessage } from '../../../components/ui/ErrorMessage';
 import { Spinner } from '../../../components/ui/Spinner';
 import { useAuth } from '../../auth/useAuth';
 import { BalanceCard } from '../components/BalanceCard';
-import { ExchangeBanner } from '../components/ExchangeBanner';
 import { QuickActions } from '../components/QuickActions';
-import { RateCard } from '../components/RateCard';
 import { RatesTable } from '../components/RatesTable';
 import { TotalValueCard } from '../components/TotalValueCard';
 import { useBalances } from '../useBalances';
@@ -20,19 +18,19 @@ import type { RatesToArs } from '../walletTotal';
 export default function DashboardPage() {
   const { user } = useAuth();
   const { state, reload } = useBalances();
-  const { state: rateState, reload: reloadRate } = useRate('USD', 'ARS');
-  const { state: eurArsState, reload: reloadEurArs } = useRate('EUR', 'ARS');
-  const { state: eurUsdState, reload: reloadEurUsd } = useRate('EUR', 'USD');
+  const { state: usdArsState, reload: reloadUsdArs } = useRate('USD', 'ARS');
+  const { state: eurArsState } = useRate('EUR', 'ARS'); // solo para el total
+  const { state: usdEurState, reload: reloadUsdEur } = useRate('USD', 'EUR');
 
   const firstName = user?.name.trim().split(/\s+/)[0];
 
   // Total estimado en ARS, USD y EUR: necesita los saldos y las tasas USD→ARS y EUR→ARS.
   const totalLoading =
     state.status === 'loading' ||
-    rateState.status === 'loading' ||
+    usdArsState.status === 'loading' ||
     eurArsState.status === 'loading';
   const ratesToArs: RatesToArs = {
-    USD: rateState.status === 'success' ? rateState.data.rate : undefined,
+    USD: usdArsState.status === 'success' ? usdArsState.data.rate : undefined,
     EUR: eurArsState.status === 'success' ? eurArsState.data.rate : undefined,
   };
   const totals =
@@ -108,31 +106,14 @@ export default function DashboardPage() {
             Tasas de cambio
           </h2>
 
-          {rateState.status === 'loading' && (
-            <div className="flex items-center gap-3 text-sm text-muted">
-              <Spinner className="h-5 w-5 text-brand-600" label="Cargando tasa de cambio" />
-              Cargando la tasa de cambio…
-            </div>
-          )}
-
-          {rateState.status === 'error' && (
-            <ErrorMessage title="No pudimos cargar la tasa de cambio" onRetry={reloadRate}>
-              {rateState.message}
-            </ErrorMessage>
-          )}
-
-          {rateState.status === 'success' && <RateCard {...rateState.data} />}
-
           <RatesTable
             rows={[
-              { from: 'EUR', to: 'ARS', state: eurArsState, onRetry: reloadEurArs },
-              { from: 'EUR', to: 'USD', state: eurUsdState, onRetry: reloadEurUsd },
+              { from: 'USD', to: 'ARS', state: usdArsState, onRetry: reloadUsdArs },
+              { from: 'USD', to: 'EUR', state: usdEurState, onRetry: reloadUsdEur },
             ]}
           />
         </section>
       </div>
-
-      <ExchangeBanner />
     </div>
   );
 }

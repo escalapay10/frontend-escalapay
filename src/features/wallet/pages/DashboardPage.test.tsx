@@ -27,8 +27,8 @@ const rateOk: RateState = {
   },
 };
 
-// rateState = estado del par USD/ARS (el de la tarjeta grande y el del total);
-// otherRates = estado de los otros pares (EUR/ARS y EUR/USD).
+// rateState = estado del par USD/ARS (fila de tasas y total);
+// otherRates = estado de los otros pares (EUR/ARS y USD/EUR).
 function showState(
   state: BalancesState,
   rateState: RateState = rateOk,
@@ -49,9 +49,11 @@ function showState(
   );
 }
 
-// El total también muestra montos en USD/EUR: para chequear solo las tarjetas de saldo
-// se busca dentro de la sección "Mis saldos".
+// El total repite los montos en las tres monedas: para no confundirlos con las tarjetas de
+// saldo se busca dentro de cada sección.
 const saldos = () => within(screen.getByRole('region', { name: 'Mis saldos' }));
+const total = () =>
+  within(screen.getByRole('region', { name: 'Valor total estimado de tu wallet' }));
 
 const view = (usd: string) => ({
   walletId: 'uuid',
@@ -105,36 +107,39 @@ describe('DashboardPage', () => {
     // 1000 USD × 1050,25 = 1.050.250,00 ARS; y con esa misma tasa para los otros pares,
     // el total expresado en USD y en EUR vuelve a dar 1.000,00.
     showState({ status: 'success', data: view('1000.00') });
-    expect(screen.getByText('Valor total estimado de tu wallet')).toBeInTheDocument();
-    expect(screen.getByText(/1\.050\.250,00/)).toBeInTheDocument();
-    expect(screen.getByText(/≈ US\$\s1\.000,00/)).toBeInTheDocument();
+    expect(total().getByText(/1\.050\.250,00/)).toBeInTheDocument();
+    expect(total().getByText(/US\$\s1\.000,00/)).toBeInTheDocument();
     // formatMoney (es-AR) escribe el euro como "EUR", no como "€"
-    expect(screen.getByText(/≈ EUR\s1\.000,00/)).toBeInTheDocument();
+    expect(total().getByText(/EUR\s1\.000,00/)).toBeInTheDocument();
   });
 
   it('si falta una tasa que hace falta, el total no se inventa: muestra un guion', () => {
     showState({ status: 'success', data: view('1000.00') }, { status: 'error', message: 'x' });
-    expect(screen.getByText('—')).toBeInTheDocument();
-    expect(screen.getByText(/No pudimos calcular el total/)).toBeInTheDocument();
+    expect(total().getAllByText('—').length).toBeGreaterThan(0);
+    expect(total().getByText(/No pudimos calcular el total/)).toBeInTheDocument();
   });
 
   it('muestra la tasa real que devuelve el back', () => {
     showState({ status: 'success', data: view('1000.00') });
-    expect(screen.getByText(/1 USD = 1\.050,2500 ARS/)).toBeInTheDocument();
+    expect(screen.getByText('1.050,2500 ARS')).toBeInTheDocument();
     expect(screen.getByText(/consultado hace instantes/)).toBeInTheDocument();
   });
 
-  it('muestra las operaciones rápidas y la lista de otras tasas', () => {
+  it('muestra las operaciones rápidas y las tasas del dólar con su botón para cotizar', () => {
     showState({ status: 'success', data: view('1000.00') });
     expect(screen.getByRole('link', { name: 'Comprar' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Vender' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Vender' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Intercambiar' })).toBeInTheDocument();
-    expect(screen.getAllByText('1 EUR equivale a')).toHaveLength(2);
+    expect(screen.getAllByText('1 USD equivale a')).toHaveLength(2);
+    expect(screen.getByRole('link', { name: 'Cotizar ahora' })).toHaveAttribute(
+      'href',
+      '/operations',
+    );
   });
 
   it('mientras carga la tasa muestra su propio indicador', () => {
     showState({ status: 'success', data: view('1000.00') }, { status: 'loading' });
-    expect(screen.getByRole('status', { name: 'Cargando tasa de cambio' })).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Cargando USD/ARS' })).toBeInTheDocument();
   });
 
   it('si falla la tasa los saldos se siguen viendo y se puede reintentar solo la tasa', async () => {
@@ -145,8 +150,8 @@ describe('DashboardPage', () => {
     );
 
     expect(saldos().getByText(/1\.000,00/)).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent('No pudimos cargar la tasa de cambio');
-    await user.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(screen.getByText('No disponible')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Reintentar USD/ARS' }));
     expect(reloadRate).toHaveBeenCalledTimes(1);
     expect(reload).not.toHaveBeenCalled();
   });
