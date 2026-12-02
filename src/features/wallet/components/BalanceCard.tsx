@@ -1,20 +1,32 @@
 import type { Currency } from '../../../types';
 import { formatMoney } from '../../../lib/format';
+import { CURRENCY_STYLES } from '../currencyStyles';
 
-// Tarjeta que muestra un saldo por moneda (USD/EUR/ARS). Sin lógica propia,
-// solo recibe currency + amount y los formatea con formatMoney.
-// Colores: usa los tokens del equipo (styles/index.css), no grises genéricos.
+// Tarjeta que muestra un saldo por moneda (USD/EUR/ARS). Sin lógica propia:
+// recibe currency + amount (+ name opcional) y los formatea con formatMoney.
+// Cada moneda tiene su color suave para reconocerla de un vistazo (ver currencyStyles.ts).
+// Colores de marca/texto: tokens del equipo (styles/index.css).
 
 interface BalanceCardProps {
   currency: Currency;
   amount: string | number;
+  name?: string;
 }
 
-export function BalanceCard({ currency, amount }: BalanceCardProps) {
+export function BalanceCard({ currency, amount, name }: BalanceCardProps) {
+  const styles = CURRENCY_STYLES[currency];
+
   return (
-    <div className="rounded-xl border border-line bg-card p-4 shadow-sm">
-      <p className="text-sm text-muted">{currency}</p>
-      <p className="text-2xl font-semibold text-ink">{formatMoney(amount, currency)}</p>
+    <div className={`rounded-xl border border-line p-4 shadow-sm ${styles.card}`}>
+      <div className="flex items-center gap-3">
+        <span
+          className={`flex h-10 w-10 items-center justify-center rounded-full text-xs font-bold ${styles.badge}`}
+        >
+          {currency}
+        </span>
+        {name && <p className="text-sm text-muted">{name}</p>}
+      </div>
+      <p className="mt-4 text-2xl font-semibold text-ink">{formatMoney(amount, currency)}</p>
     </div>
   );
 }

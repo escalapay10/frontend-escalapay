@@ -1,13 +1,4 @@
-import { PlaceholderPage } from '../../../app/PlaceholderPage';
-
+// Pantalla en blanco hasta que se construya en FE-5 (Sprint 2).
 export default function TransactionsPage() {
-  return (
-    <PlaceholderPage
-      title="Historial de movimientos"
-      sprint="Sprint 2"
-      owner="Caro (Front 1)"
-      task="FE-5"
-      description="GET /transactions con filtros (tipo, moneda, fechas), paginación y estados de transacción."
-    />
-  );
+  return null;
 }
