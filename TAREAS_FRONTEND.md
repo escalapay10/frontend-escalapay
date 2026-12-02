@@ -61,7 +61,7 @@ frontend/
 │   │   │   │   └── DashboardPage.tsx
 │   │   │   ├── components/
 │   │   │   │   ├── BalanceCard.tsx       ← tarjeta de saldo (USD, EUR, ARS)
-│   │   │   │   └── RateCard.tsx          ← tasa actual
+│   │   │   │   └── RatesTable.tsx        ← tasas actuales + «Cotizar ahora»
 │   │   │   ├── mocks/
 │   │   │   │   └── balances.mock.ts
 │   │   │   ├── wallet.api.ts
@@ -193,7 +193,7 @@ frontend/
 ### FE-3 — Dashboard de balances (básico, como pide la planilla para el Sprint 1)
 - [ ] Estructura de `features/wallet/` (puede arrancar con mocks mientras Caro termina FE-1)
 - [ ] `DashboardPage.tsx` con saldos por moneda (USD, EUR, ARS)
-- [ ] `BalanceCard.tsx` usando `lib/format.ts` (no duplicar la función) y `RateCard.tsx` con la tasa actual
+- [ ] `BalanceCard.tsx` usando `lib/format.ts` (no duplicar la función) y `RatesTable.tsx` con las tasas actuales y el botón «Cotizar ahora»
 - [ ] Estados: loading, error (con reintento) y vacío
 - [ ] Accesos rápidos a `/operations` (placeholder en este sprint)
 - [ ] Conexión al `AppLayout`/`Navbar` de Caro al final del sprint

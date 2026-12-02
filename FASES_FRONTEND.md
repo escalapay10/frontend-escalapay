@@ -69,7 +69,7 @@ Objetivo: que al terminar esta fase Seba pueda arrancar el dashboard sin bloquea
 ## Fase 2 — Dashboard de balances básico (Seba)
 
 - [ ] `DashboardPage.tsx` con saldos por moneda (USD, EUR, ARS) mediante `wallet.hooks.ts`
-- [ ] `BalanceCard.tsx` (formateado con `lib/format.ts`, sin duplicar funciones) y `RateCard.tsx` con la tasa actual
+- [ ] `BalanceCard.tsx` (formateado con `lib/format.ts`, sin duplicar funciones) y `RatesTable.tsx` con las tasas actuales y el botón «Cotizar ahora»
 - [ ] `wallet.api.ts` + `wallet.mock.ts`; estados loading, error (con reintento) y vacío
 - [ ] Accesos rápidos hacia `/operations` (por ahora con placeholder)
 - [ ] Conexión al `AppLayout`/`Navbar` de Caro y responsive (usable desde celular)
