@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../../features/auth/useAuth';
 import { Button } from '../ui/Button';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 
 const links = [
   { to: '/dashboard', label: 'Dashboard' },
@@ -17,6 +19,7 @@ function linkClasses(isActive: boolean): string {
 
 export function Navbar() {
   const { user, logout } = useAuth();
+  const [confirmingLogout, setConfirmingLogout] = useState(false);
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-card/90 backdrop-blur">
@@ -45,7 +48,12 @@ export function Navbar() {
               {user.name}
             </span>
           )}
-          <Button variant="secondary" size="md" className="min-h-11" onClick={logout}>
+          <Button
+            variant="secondary"
+            size="md"
+            className="min-h-11"
+            onClick={() => setConfirmingLogout(true)}
+          >
             Cerrar sesión
           </Button>
         </div>
@@ -62,6 +70,18 @@ export function Navbar() {
           </NavLink>
         ))}
       </nav>
+
+      <ConfirmDialog
+        open={confirmingLogout}
+        title="¿Cerrar sesión?"
+        description="Vas a tener que iniciar sesión de nuevo para ver tus saldos."
+        confirmLabel="Cerrar sesión"
+        onConfirm={() => {
+          setConfirmingLogout(false);
+          logout();
+        }}
+        onCancel={() => setConfirmingLogout(false)}
+      />
     </header>
   );
 }
