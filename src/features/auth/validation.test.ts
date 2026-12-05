@@ -40,6 +40,17 @@ describe('validateNewPassword', () => {
     expect(validateNewPassword('a'.repeat(PASSWORD_MIN_LENGTH - 1))).toContain('al menos');
     expect(validateNewPassword('a'.repeat(PASSWORD_MIN_LENGTH))).toBeUndefined();
   });
+
+  it('rechaza una contraseña formada solo por espacios, aunque llegue al largo mínimo', () => {
+    expect(validateNewPassword(' '.repeat(PASSWORD_MIN_LENGTH))).toBe(
+      'La contraseña no puede estar formada solo por espacios.',
+    );
+    expect(validateNewPassword(' '.repeat(3))).toContain('solo por espacios');
+  });
+
+  it('acepta espacios si hay otros caracteres (frases de contraseña)', () => {
+    expect(validateNewPassword('mi clave larga')).toBeUndefined();
+  });
 });
 
 describe('validateLoginPassword', () => {

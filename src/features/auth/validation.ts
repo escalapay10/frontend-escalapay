@@ -30,6 +30,8 @@ export function validateEmail(value: string): string | undefined {
 /** Para el registro: exige el largo mínimo. */
 export function validateNewPassword(value: string): string | undefined {
   if (!value) return 'Ingresá una contraseña.';
+  // Una contraseña hecha solo de espacios cumpliría el largo mínimo pero no protege nada.
+  if (!value.trim()) return 'La contraseña no puede estar formada solo por espacios.';
   if (value.length < PASSWORD_MIN_LENGTH) {
     return `La contraseña debe tener al menos ${PASSWORD_MIN_LENGTH} caracteres.`;
   }
