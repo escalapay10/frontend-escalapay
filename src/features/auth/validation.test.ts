@@ -26,6 +26,23 @@ describe('validateEmail', () => {
 describe('validateName', () => {
   it('acepta nombres razonables', () => {
     expect(validateName('Caro')).toBeUndefined();
+    expect(validateName('José Pérez')).toBeUndefined();
+    expect(validateName('Ana-María')).toBeUndefined();
+    expect(validateName("O'Brien")).toBeUndefined();
+    expect(validateName('  Lucía  ')).toBeUndefined();
+  });
+
+  it('rechaza emails, números y símbolos', () => {
+    const msg = 'El nombre solo puede tener letras, espacios, guiones y apóstrofes (no un email).';
+    expect(validateName('pedro@gmail.com')).toBe(msg);
+    expect(validateName('prueba1')).toBe(msg);
+    expect(validateName('<script>')).toBe(msg);
+    expect(validateName('-Ana')).toBe(msg);
+  });
+
+  it('rechaza nombres demasiado largos', () => {
+    expect(validateName('a'.repeat(51))).toContain('no puede superar');
+    expect(validateName('a'.repeat(50))).toBeUndefined();
   });
 
   it('rechaza vacío o demasiado corto', () => {
