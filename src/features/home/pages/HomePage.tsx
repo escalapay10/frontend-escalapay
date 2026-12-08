@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Logo } from '../../../components/brand/Logo';
+import { HomeHeader } from '../components/HomeHeader';
 import { QuoteShowcase } from '../components/QuoteShowcase';
 
 const STEPS = [
@@ -40,38 +40,7 @@ const secondaryLink =
 export default function HomePage() {
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-30 border-b border-line bg-card/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link
-            to="/"
-            className="rounded-md text-lg focus-visible:outline-2 focus-visible:outline-brand-500"
-          >
-            <Logo />
-          </Link>
-          <nav
-            aria-label="Secciones"
-            className="hidden gap-6 text-sm font-medium text-muted md:flex"
-          >
-            <a href="#como-funciona" className="hover:text-ink">
-              Cómo funciona
-            </a>
-            <a href="#nosotros" className="hover:text-ink">
-              Nosotros
-            </a>
-          </nav>
-          <div className="flex items-center gap-2">
-            <Link to="/login" className={`${secondaryLink} min-h-11 px-4 text-sm`}>
-              Ingresar
-            </Link>
-            {/* Solo desde sm: en celular el hero ya tiene "Crear mi cuenta" bien grande */}
-            <span className="hidden sm:inline-flex">
-              <Link to="/register" className={`${primaryLink} min-h-11 px-4 text-sm`}>
-                Crear cuenta
-              </Link>
-            </span>
-          </div>
-        </div>
-      </header>
+      <HomeHeader />
 
       <main>
         <section className="bg-[radial-gradient(circle_at_85%_15%,var(--color-brand-100),transparent_45%)]">
