@@ -6,11 +6,11 @@ export default function LoginPage() {
   return (
     <AuthShell
       title="Iniciar sesión"
-      subtitle="Ingresá a tu billetera para ver tus saldos."
+      subtitle="Ingresá tus datos para ver tus saldos."
       footer={
         <>
           ¿No tenés cuenta?{' '}
-          <Link to="/register" className="font-medium text-brand-600 hover:text-brand-700">
+          <Link to="/register" className="font-semibold text-brand-600 hover:text-brand-700">
             Registrate
           </Link>
         </>

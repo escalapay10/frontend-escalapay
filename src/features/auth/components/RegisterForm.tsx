@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { ErrorMessage } from '../../../components/ui/ErrorMessage';
 import { Input } from '../../../components/ui/Input';
+import { PasswordInput } from '../../../components/ui/PasswordInput';
 import { AuthError, AUTH_ERROR_MESSAGES } from '../authError';
 import { useAuth } from '../useAuth';
 import {
@@ -65,32 +66,31 @@ export function RegisterForm() {
         )}
 
         <Input
-          label="Nombre"
+          label="Nombre completo"
           autoComplete="name"
           value={name}
           error={fieldErrors.name}
           onChange={(event) => setName(event.target.value)}
         />
         <Input
-          label="Email"
+          label="Correo electrónico"
           type="email"
+          placeholder="nombre@correo.com"
           autoComplete="email"
           value={email}
           error={fieldErrors.email}
           onChange={(event) => setEmail(event.target.value)}
         />
-        <Input
+        <PasswordInput
           label="Contraseña"
-          type="password"
           autoComplete="new-password"
           hint={`Mínimo ${PASSWORD_MIN_LENGTH} caracteres.`}
           value={password}
           error={fieldErrors.password}
           onChange={(event) => setPassword(event.target.value)}
         />
-        <Input
-          label="Repetir contraseña"
-          type="password"
+        <PasswordInput
+          label="Confirmar contraseña"
           autoComplete="new-password"
           value={confirmation}
           error={fieldErrors.confirmation}

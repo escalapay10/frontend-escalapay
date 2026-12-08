@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { ErrorMessage } from '../../../components/ui/ErrorMessage';
 import { Input } from '../../../components/ui/Input';
+import { PasswordInput } from '../../../components/ui/PasswordInput';
 import { AuthError, AUTH_ERROR_MESSAGES } from '../authError';
 import { useAuth } from '../useAuth';
 import { validateEmail, validateLoginPassword } from '../validation';
@@ -52,16 +53,16 @@ export function LoginForm() {
         )}
 
         <Input
-          label="Email"
+          label="Correo electrónico"
           type="email"
+          placeholder="nombre@correo.com"
           autoComplete="email"
           value={email}
           error={fieldErrors.email}
           onChange={(event) => setEmail(event.target.value)}
         />
-        <Input
+        <PasswordInput
           label="Contraseña"
-          type="password"
           autoComplete="current-password"
           value={password}
           error={fieldErrors.password}
