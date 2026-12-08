@@ -30,7 +30,7 @@ export function Logo({ tone = 'brand', withText = true, className = '' }: LogoPr
         <path d="M9 30h7v-6h6v-6h6v-6h4v18H9z" fill={colors.steps} />
         <circle cx="31" cy="9" r="2.4" fill={colors.dot} />
       </svg>
-      {withText && <span>Escala Pay</span>}
+      {withText && <span className="whitespace-nowrap">Escala Pay</span>}
     </span>
   );
 }
