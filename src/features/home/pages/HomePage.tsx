@@ -150,8 +150,9 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="px-4 pb-14 sm:px-6">
-          <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 rounded-3xl bg-linear-to-r from-brand-900 to-brand-600 p-8 text-white sm:p-10 md:flex-row md:items-center md:justify-between">
+        {/* Mismo contenedor que las otras secciones (máximo + padding juntos) para alinear los bordes */}
+        <section className="mx-auto max-w-6xl px-4 pb-14 sm:px-6">
+          <div className="flex flex-col items-start gap-6 rounded-3xl bg-linear-to-r from-brand-900 to-brand-600 p-8 text-white sm:p-10 md:flex-row md:items-center md:justify-between">
             <div>
               <h2 className="text-2xl font-bold sm:text-3xl">¿Listo para tu próxima escala?</h2>
               <p className="mt-2 text-brand-100">Creá tu cuenta y probá tu primera cotización.</p>
