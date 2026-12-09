@@ -31,11 +31,11 @@ async function fillForm(
   user: User,
   values: { name?: string; email?: string; password?: string; confirmation?: string },
 ) {
-  if (values.name) await user.type(screen.getByLabelText('Nombre'), values.name);
-  if (values.email) await user.type(screen.getByLabelText('Email'), values.email);
+  if (values.name) await user.type(screen.getByLabelText('Nombre completo'), values.name);
+  if (values.email) await user.type(screen.getByLabelText('Correo electrónico'), values.email);
   if (values.password) await user.type(screen.getByLabelText('Contraseña'), values.password);
   if (values.confirmation) {
-    await user.type(screen.getByLabelText('Repetir contraseña'), values.confirmation);
+    await user.type(screen.getByLabelText('Confirmar contraseña'), values.confirmation);
   }
 }
 
@@ -171,8 +171,8 @@ describe('RegisterForm', () => {
     });
     await submit(user);
 
-    expect(screen.getByLabelText('Nombre')).toBeDisabled();
-    expect(screen.getByLabelText('Email')).toBeDisabled();
+    expect(screen.getByLabelText('Nombre completo')).toBeDisabled();
+    expect(screen.getByLabelText('Correo electrónico')).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Crear cuenta' })).toBeDisabled();
     expect(authApi.register).toHaveBeenCalledTimes(1);
 

@@ -1,14 +1,24 @@
 import { useId } from 'react';
-import type { InputHTMLAttributes } from 'react';
+import type { InputHTMLAttributes, ReactNode } from 'react';
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   /** Mensaje de error (borde rojo + aria-invalid, verificado por tests) */
   error?: string;
   hint?: string;
+  /** Elemento dentro del campo, a la derecha (por ejemplo, el botón "Mostrar" de una contraseña) */
+  endAdornment?: ReactNode;
 }
 
-export function Input({ label, error, hint, className = '', id, ...props }: InputProps) {
+export function Input({
+  label,
+  error,
+  hint,
+  endAdornment,
+  className = '',
+  id,
+  ...props
+}: InputProps) {
   const autoId = useId();
   const inputId = id ?? autoId;
   const describedBy = error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined;
@@ -20,15 +30,20 @@ export function Input({ label, error, hint, className = '', id, ...props }: Inpu
           {label}
         </label>
       )}
-      <input
-        id={inputId}
-        aria-invalid={Boolean(error)}
-        aria-describedby={describedBy}
-        className={`h-11 w-full rounded-lg border bg-card px-3 text-base text-ink transition-colors placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:opacity-60 ${
-          error ? 'border-danger' : 'border-line'
-        } ${className}`}
-        {...props}
-      />
+      <div className="relative">
+        <input
+          id={inputId}
+          aria-invalid={Boolean(error)}
+          aria-describedby={describedBy}
+          className={`h-12 w-full rounded-lg border bg-card px-3 text-base text-ink transition-colors placeholder:text-muted focus-visible:border-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 disabled:opacity-60 ${
+            error ? 'border-danger' : 'border-field'
+          } ${endAdornment ? 'pr-24' : ''} ${className}`}
+          {...props}
+        />
+        {endAdornment && (
+          <div className="absolute inset-y-0 right-1 flex items-center">{endAdornment}</div>
+        )}
+      </div>
       {error && (
         <p id={`${inputId}-error`} className="text-sm text-danger">
           {error}
