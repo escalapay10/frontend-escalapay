@@ -14,10 +14,11 @@ const secondaryLink =
 
 /**
  * Encabezado del Home público.
- * - Desde md (768 px): secciones + Ingresar + Crear cuenta, todo a la vista.
- * - Celular: logo + Ingresar + botón "Menú" que despliega las secciones y Crear cuenta.
- *   Por qué un menú: en 320–767 px no entran todos los links en una línea, y ocultarlos
- *   sin alternativa dejaba secciones inalcanzables.
+ * - Desktop (lg, 1024 px): secciones + Ingresar + Crear cuenta, todo a la vista.
+ * - Tablet (sm–lg): logo + Ingresar + botón de menú.
+ * - Celular (< 640 px): logo + botón de menú; Ingresar y Crear cuenta van adentro del menú.
+ * Por qué: con la fuente de Windows (más ancha), la letra agrandada o la barra de scroll,
+ * logo + Ingresar + menú no entraban en 320–390 px y la página se corría hacia la derecha.
  */
 export function HomeHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -44,7 +45,7 @@ export function HomeHeader() {
           <Logo />
         </Link>
 
-        <nav aria-label="Secciones" className="hidden gap-6 text-sm font-medium text-muted md:flex">
+        <nav aria-label="Secciones" className="hidden gap-6 text-sm font-medium text-muted lg:flex">
           {SECTIONS.map((section) => (
             <a key={section.href} href={section.href} className="hover:text-ink">
               {section.label}
@@ -53,10 +54,12 @@ export function HomeHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <Link to="/login" className={secondaryLink}>
-            Ingresar
-          </Link>
-          <span className="hidden md:inline-flex">
+          <span className="hidden sm:inline-flex">
+            <Link to="/login" className={secondaryLink}>
+              Ingresar
+            </Link>
+          </span>
+          <span className="hidden lg:inline-flex">
             <Link to="/register" className={primaryLink}>
               Crear cuenta
             </Link>
@@ -67,7 +70,7 @@ export function HomeHeader() {
             aria-controls="home-menu"
             aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'}
             onClick={() => setMenuOpen((open) => !open)}
-            className="grid h-11 w-11 place-items-center rounded-lg text-brand-700 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 md:hidden"
+            className="grid h-11 w-11 place-items-center rounded-lg text-brand-700 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 lg:hidden"
           >
             <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" fill="none">
               {menuOpen ? (
@@ -91,7 +94,7 @@ export function HomeHeader() {
       </div>
 
       {menuOpen && (
-        <nav id="home-menu" aria-label="Menú" className="border-t border-line bg-card md:hidden">
+        <nav id="home-menu" aria-label="Menú" className="border-t border-line bg-card lg:hidden">
           <ul className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-3">
             {SECTIONS.map((section) => (
               <li key={section.href}>
@@ -104,7 +107,15 @@ export function HomeHeader() {
                 </a>
               </li>
             ))}
-            <li className="pt-2">
+            <li className="flex flex-col gap-2 pt-2">
+              {/* Ingresar solo en el menú del celular: desde sm ya está en la barra */}
+              <Link
+                to="/login"
+                onClick={closeMenu}
+                className={`${secondaryLink} w-full text-base sm:hidden`}
+              >
+                Ingresar
+              </Link>
               <Link
                 to="/register"
                 onClick={closeMenu}
