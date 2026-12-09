@@ -44,7 +44,7 @@ export function Navbar() {
           </NavLink>
 
           {/* Navegación principal (desktop) */}
-          <nav aria-label="Principal" className="hidden gap-1 self-stretch md:flex">
+          <nav aria-label="Principal" className="hidden gap-1 self-stretch lg:flex">
             {links.map((link) => (
               <NavLink
                 key={link.to}
@@ -59,17 +59,24 @@ export function Navbar() {
           {/* Menú de usuario: el nombre se oculta en pantallas chicas, el logout siempre se ve */}
           <div className="flex items-center gap-3">
             {user && (
-              <span className="hidden text-sm text-brand-100 md:inline" title={user.email}>
+              <span className="hidden text-sm text-brand-100 lg:inline" title={user.email}>
                 {user.name}
               </span>
             )}
+            {/* En celular dice "Salir" para que entre junto al logo; el nombre accesible es siempre "Cerrar sesión" */}
             <Button
               variant="secondary"
               size="md"
-              className="min-h-11"
+              className="min-h-11 shrink-0"
+              aria-label="Cerrar sesión"
               onClick={() => setConfirmingLogout(true)}
             >
-              Cerrar sesión
+              <span aria-hidden="true" className="sm:hidden">
+                Salir
+              </span>
+              <span aria-hidden="true" className="hidden sm:inline">
+                Cerrar sesión
+              </span>
             </Button>
           </div>
         </div>
@@ -78,7 +85,7 @@ export function Navbar() {
       {/* Navegación móvil: scroll horizontal para que sea usable desde celular (FE-3) */}
       <nav
         aria-label="Principal (móvil)"
-        className="flex gap-1 overflow-x-auto px-4 py-2 md:hidden"
+        className="flex gap-1 overflow-x-auto px-4 py-2 lg:hidden"
       >
         {links.map((link) => (
           <NavLink
