@@ -1,6 +1,6 @@
 import { useState } from 'react';
+import { CurrencySelect } from '../../../components/ui/CurrencySelect';
 import { ErrorMessage } from '../../../components/ui/ErrorMessage';
-import { Select } from '../../../components/ui/Select';
 import { Spinner } from '../../../components/ui/Spinner';
 import { formatRate } from '../../../lib/format';
 import type { Currency } from '../../../types';
@@ -15,12 +15,6 @@ import { useRatesHistory } from '../useRatesHistory';
 // - Tasa actual: GET /api/rates (mismo hook que el dashboard).
 // - Gráfico y resumen: GET /api/rates/history con las fechas del período elegido.
 // El análisis es informativo: para operar, Operaciones pide una cotización nueva.
-
-const CURRENCIES: { code: Currency; label: string }[] = [
-  { code: 'USD', label: 'Dólar (USD)' },
-  { code: 'EUR', label: 'Euro (EUR)' },
-  { code: 'ARS', label: 'Peso argentino (ARS)' },
-];
 
 export default function RatesPage() {
   const [from, setFrom] = useState<Currency>('USD');
@@ -66,17 +60,7 @@ export default function RatesPage() {
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="flex-1">
-            <Select
-              label="Desde"
-              value={from}
-              onChange={(e) => changeFrom(e.target.value as Currency)}
-            >
-              {CURRENCIES.map(({ code, label }) => (
-                <option key={code} value={code}>
-                  {label}
-                </option>
-              ))}
-            </Select>
+            <CurrencySelect label="Desde" value={from} onChange={changeFrom} />
           </div>
           <button
             type="button"
@@ -87,13 +71,7 @@ export default function RatesPage() {
             ⇄
           </button>
           <div className="flex-1">
-            <Select label="Hacia" value={to} onChange={(e) => changeTo(e.target.value as Currency)}>
-              {CURRENCIES.map(({ code, label }) => (
-                <option key={code} value={code}>
-                  {label}
-                </option>
-              ))}
-            </Select>
+            <CurrencySelect label="Hacia" value={to} onChange={changeTo} />
           </div>
         </div>
 
