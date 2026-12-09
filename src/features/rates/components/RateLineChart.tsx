@@ -146,6 +146,7 @@ export function RateLineChart({ points, from, to }: RateLineChartProps) {
         aria-valuemax={lastIndex}
         aria-valuenow={current}
         aria-valuetext={`${formatPointDate(selected.point.date)}: ${rateText}. ${changeText}`}
+        onMouseDown={(event) => event.preventDefault()}
         onPointerDown={selectFromPointer}
         onPointerMove={selectFromPointer}
         onPointerLeave={handlePointerLeave}
