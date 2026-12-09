@@ -44,7 +44,7 @@ describe('LoginForm', () => {
     });
     renderForm();
 
-    await user.type(screen.getByLabelText('Email'), '  ana@escalapay.com ');
+    await user.type(screen.getByLabelText('Correo electrónico'), '  ana@escalapay.com ');
     await user.type(screen.getByLabelText('Contraseña'), 'Demo1234');
     await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
 
@@ -69,11 +69,11 @@ describe('LoginForm', () => {
     );
     renderForm();
 
-    await user.type(screen.getByLabelText('Email'), 'ana@escalapay.com');
+    await user.type(screen.getByLabelText('Correo electrónico'), 'ana@escalapay.com');
     await user.type(screen.getByLabelText('Contraseña'), 'Demo1234');
     await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
 
-    expect(screen.getByLabelText('Email')).toBeDisabled();
+    expect(screen.getByLabelText('Correo electrónico')).toBeDisabled();
     expect(screen.getByLabelText('Contraseña')).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Iniciar sesión' })).toBeDisabled();
     expect(authApi.login).toHaveBeenCalledTimes(1);
@@ -88,7 +88,7 @@ describe('LoginForm', () => {
     );
     renderForm();
 
-    await user.type(screen.getByLabelText('Email'), 'ana@escalapay.com');
+    await user.type(screen.getByLabelText('Correo electrónico'), 'ana@escalapay.com');
     await user.type(screen.getByLabelText('Contraseña'), 'mala');
     await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
 

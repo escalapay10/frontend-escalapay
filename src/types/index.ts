@@ -11,8 +11,11 @@ export type Currency = 'USD' | 'EUR' | 'ARS';
 /** BUY = compra, SELL = venta, EXCHANGE = intercambio entre balances */
 export type OperationType = 'BUY' | 'SELL' | 'EXCHANGE';
 
-/** DEPOSIT = saldo inicial ficticio que registra el backend al registrarse */
-export type TransactionType = OperationType | 'DEPOSIT';
+/**
+ * DEPOSIT = ingreso de dinero a la billetera (contrato de depósito PENDIENTE del backend).
+ * WITHDRAWAL = retiro de dinero (contrato de POST /api/withdrawals).
+ */
+export type TransactionType = OperationType | 'DEPOSIT' | 'WITHDRAWAL';
 
 export type TransactionStatus = 'PENDING' | 'COMPLETED' | 'FAILED';
 
@@ -66,15 +69,64 @@ export interface WalletBalancesResponse {
   balances: Balance[];
 }
 
-export interface Quote {
-  from: Currency;
-  to: Currency;
-  /** PENDIENTE: confirmar con el backend si las tasas también viajan como string */
-  rate: number;
-  /** Frankfurter / ExchangeRate-API */
+/* --- Cotizador: POST /api/quotes (contrato de Backend 2) --- */
+
+/**
+ * Solo existe el modo SEND: la usuaria indica cuánto ENTREGA y el backend calcula cuánto
+ * recibe. El front no envía tasas, comisiones ni importes finales.
+ */
+export interface QuoteRequest {
+  sourceCurrency: Currency;
+  targetCurrency: Currency;
+  /** Total a entregar, INCLUIDA la comisión. Punto decimal, máx. 2 decimales, sin separador de miles */
+  amount: Money;
+  mode: 'SEND';
+}
+
+export interface QuoteResponse {
+  quoteId: string;
+  mode: 'SEND';
+  sourceCurrency: Currency;
+  targetCurrency: Currency;
+  /** Total que se descontaría del saldo de origen (incluye la comisión) */
+  sourceAmount: Money;
+  /** Porcentaje de comisión (1 = 1 %) */
+  feePercentage: number;
+  /** Comisión, en la moneda de origen */
+  feeAmount: Money;
+  /** sourceAmount menos la comisión */
+  amountToConvert: Money;
+  /** Unidades de destino por unidad de origen, antes de comisión (number: conserva la precisión del proveedor) */
+  exchangeRate: number;
+  /** Importe final que recibiría la usuaria */
+  targetAmount: Money;
+  /** "frankfurter" o "exchange-rate-api" (la fuente real, incluido el respaldo) */
   provider: string;
-  respondedAt: string;
+  createdAt: string;
+  /** Vigencia de 60 s desde la creación (configurable en el backend) */
   expiresAt: string;
+}
+
+/* --- Retiro: POST /api/withdrawals (contrato del backend) --- */
+
+export interface WithdrawalRequest {
+  currency: Currency;
+  /** Punto decimal, máx. 2 decimales, sin separador de miles */
+  amount: Money;
+  /** UUID generado por el front; se CONSERVA al reintentar la misma solicitud */
+  idempotencyKey: string;
+}
+
+export interface Withdrawal {
+  transactionId: string;
+  type: 'WITHDRAWAL';
+  currency: Currency;
+  amount: Money;
+  /** Hoy siempre "0.00": el retiro no tiene comisión */
+  feeAmount: Money;
+  totalDebited: Money;
+  status: TransactionStatus;
+  createdAt: string;
 }
 
 /** Punto del historial de tasas (job horario, ya en el Sprint 1 según la planilla) */
