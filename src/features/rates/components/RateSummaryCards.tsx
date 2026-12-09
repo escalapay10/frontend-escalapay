@@ -1,13 +1,7 @@
 import type { Currency } from '../../../types';
 import { formatRate } from '../../../lib/format';
-import { formatVariation } from '../rateFormat';
+import { formatVariation, variationColor } from '../rateFormat';
 import type { RateHistorySummary } from '../ratesHistory.api';
-
-function variationColor(value: number): string {
-  if (value > 0) return 'text-success';
-  if (value < 0) return 'text-danger';
-  return 'text-muted';
-}
 
 interface RateSummaryCardsProps {
   summary: RateHistorySummary;

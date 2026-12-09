@@ -25,3 +25,19 @@ const variationFormat = new Intl.NumberFormat('es-AR', {
 export function formatVariation(value: number): string {
   return `${variationFormat.format(value)} %`;
 }
+
+/**
+ * Cuánto cambió una tasa respecto de otra, en %, redondeado a 2 decimales (como hace el back
+ * con el resumen). Devuelve null si la tasa anterior es 0, porque no se puede dividir por cero.
+ */
+export function percentChange(previous: number, current: number): number | null {
+  if (previous === 0) return null;
+  return Math.round(((current - previous) / previous) * 10000) / 100;
+}
+
+/** Verde si sube, rojo si baja y gris si no cambió. */
+export function variationColor(value: number): string {
+  if (value > 0) return 'text-success';
+  if (value < 0) return 'text-danger';
+  return 'text-muted';
+}

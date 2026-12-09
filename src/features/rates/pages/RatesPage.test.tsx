@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as ratesApi from '../../wallet/rates.api';
@@ -50,9 +50,11 @@ describe('RatesPage', () => {
   it('muestra la tasa actual, el gráfico y el resumen de USD → ARS en 30 días', async () => {
     render(<RatesPage />);
 
-    expect(await screen.findByText('1 USD = 1.275,2500 ARS')).toBeInTheDocument();
+    // La misma frase aparece también en la caja del gráfico: se busca solo en "Par de monedas".
+    const pair = screen.getByRole('region', { name: 'Par de monedas' });
+    expect(await within(pair).findByText('1 USD = 1.275,2500 ARS')).toBeInTheDocument();
     expect(
-      await screen.findByRole('img', { name: /Evolución de 1 USD en ARS/ }),
+      await screen.findByRole('slider', { name: /Evolución de 1 USD en ARS/ }),
     ).toBeInTheDocument();
     expect(screen.getByText('+1,98 %')).toBeInTheDocument();
 
@@ -64,7 +66,7 @@ describe('RatesPage', () => {
   it('al elegir 7 días vuelve a pedir el historial con ese rango', async () => {
     const user = userEvent.setup();
     render(<RatesPage />);
-    await screen.findByRole('img', { name: /Evolución/ });
+    await screen.findByRole('slider', { name: /Evolución/ });
 
     await user.click(screen.getByRole('button', { name: '7 días' }));
     await waitFor(() => expect(historyCalls().at(-1)?.[2]).toEqual(lastDaysRange(7)));
@@ -102,6 +104,6 @@ describe('RatesPage', () => {
       await screen.findByText(historyApi.RATE_HISTORY_ERROR_MESSAGES.FX_HISTORY_UNAVAILABLE),
     ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Reintentar' }));
-    expect(await screen.findByRole('img', { name: /Evolución/ })).toBeInTheDocument();
+    expect(await screen.findByRole('slider', { name: /Evolución/ })).toBeInTheDocument();
   });
 });
