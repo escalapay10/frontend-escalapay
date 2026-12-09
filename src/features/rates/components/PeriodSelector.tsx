@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type MouseEvent } from 'react';
 import { Button } from '../../../components/ui/Button';
-import { Input } from '../../../components/ui/Input';
+import { Input, type InputProps } from '../../../components/ui/Input';
 import {
   oneYearAgo,
   toUtcDateString,
@@ -11,20 +11,36 @@ import {
 
 export type PeriodOption = PresetDays | 'custom';
 
-/**
- * Clases del campo de fecha: sin el resaltado azul que pone el navegador al seleccionar
- * día, mes o año (pseudo-elementos ::-webkit-datetime-edit-*, Chrome/Edge/Opera).
- */
-const DATE_INPUT_CLASSES =
-  'cursor-pointer [&::-webkit-datetime-edit-day-field:focus]:bg-transparent [&::-webkit-datetime-edit-day-field:focus]:text-ink [&::-webkit-datetime-edit-month-field:focus]:bg-transparent [&::-webkit-datetime-edit-month-field:focus]:text-ink [&::-webkit-datetime-edit-year-field:focus]:bg-transparent [&::-webkit-datetime-edit-year-field:focus]:text-ink';
+/** ¿El navegador sabe abrir el calendario por código? (en tests con jsdom da false) */
+const CAN_SHOW_PICKER =
+  typeof HTMLInputElement !== 'undefined' && 'showPicker' in HTMLInputElement.prototype;
 
-/** Al hacer clic en cualquier parte del campo, abre el calendario del navegador. */
-function openDatePicker(event: MouseEvent<HTMLInputElement>) {
-  try {
-    event.currentTarget.showPicker();
-  } catch {
-    // Navegadores sin showPicker (o sin permiso): queda el comportamiento normal del campo.
+/**
+ * Campo de fecha que abre el calendario con un clic en cualquier parte.
+ * El resaltado azul de día/mes/año lo pinta el navegador al enfocar el campo y no se puede
+ * quitar con CSS. Por eso, si el navegador sabe abrir el calendario, el clic lo recibe el
+ * contenedor (el input no recibe punteros) y el campo nunca se enfoca con el mouse.
+ * Con teclado (Tab) el campo sigue funcionando y enfocándose como siempre.
+ */
+function DateField(props: InputProps) {
+  if (!CAN_SHOW_PICKER) return <Input {...props} />;
+
+  function openPicker(event: MouseEvent<HTMLDivElement>) {
+    try {
+      event.currentTarget.querySelector('input')?.showPicker();
+    } catch {
+      // Sin permiso para abrirlo (por ejemplo, campo deshabilitado): no pasa nada.
+    }
   }
+
+  return (
+    <div
+      onClick={openPicker}
+      className="cursor-pointer [&_input]:pointer-events-none [&_label]:pointer-events-none"
+    >
+      <Input {...props} />
+    </div>
+  );
 }
 
 const PRESETS: { days: PresetDays; label: string }[] = [
@@ -99,21 +115,17 @@ export function PeriodSelector({
           noValidate
           className="flex flex-col gap-3 sm:flex-row sm:items-end"
         >
-          <Input
+          <DateField
             type="date"
             label="Desde"
-            className={DATE_INPUT_CLASSES}
-            onClick={openDatePicker}
             value={draft.startDate}
             min={oneYearAgo(now)}
             max={toUtcDateString(now)}
             onChange={(e) => setDraft({ ...draft, startDate: e.target.value })}
           />
-          <Input
+          <DateField
             type="date"
             label="Hasta"
-            className={DATE_INPUT_CLASSES}
-            onClick={openDatePicker}
             value={draft.endDate}
             min={oneYearAgo(now)}
             max={toUtcDateString(now)}
