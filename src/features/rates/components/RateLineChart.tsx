@@ -1,8 +1,13 @@
 import { useId, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import type { Currency } from '../../../types';
-import { formatRate } from '../../../lib/format';
-import { formatPointDate, formatVariation, percentChange, variationColor } from '../rateFormat';
+import {
+  formatPairRate,
+  formatPointDate,
+  formatVariation,
+  percentChange,
+  variationColor,
+} from '../rateFormat';
 import type { RatePoint } from '../ratesHistory.api';
 
 // Gráfico de líneas hecho con SVG, sin librerías. Las coordenadas se calculan en un
@@ -68,7 +73,7 @@ export function RateLineChart({ points, from, to }: RateLineChartProps) {
     previous && change !== null
       ? `${formatVariation(change)} vs. ${formatPointDate(previous.date)}`
       : 'Primer dato del período';
-  const rateText = `1 ${from} = ${formatRate(selected.point.rate)} ${to}`;
+  const rateText = `1 ${from} = ${formatPairRate(selected.point.rate)} ${to}`;
 
   /** Mouse (al pasar) o dedo (al tocar o arrastrar): elige el punto más cercano en horizontal. */
   function selectFromPointer(event: PointerEvent<SVGSVGElement>) {
@@ -170,7 +175,7 @@ export function RateLineChart({ points, from, to }: RateLineChartProps) {
               textAnchor="end"
               className="fill-muted text-[11px]"
             >
-              {formatRate(rate)}
+              {formatPairRate(rate)}
             </text>
           </g>
         ))}

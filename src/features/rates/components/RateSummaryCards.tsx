@@ -1,6 +1,5 @@
 import type { Currency } from '../../../types';
-import { formatRate } from '../../../lib/format';
-import { formatVariation, variationColor } from '../rateFormat';
+import { formatPairRate, formatVariation, variationColor } from '../rateFormat';
 import type { RateHistorySummary } from '../ratesHistory.api';
 
 interface RateSummaryCardsProps {
@@ -12,10 +11,10 @@ interface RateSummaryCardsProps {
 /** Tarjetas con los indicadores del período. No recalcula nada: solo da formato. */
 export function RateSummaryCards({ summary, from, to }: RateSummaryCardsProps) {
   const cards = [
-    { label: 'Tasa inicial', value: formatRate(summary.initialRate) },
-    { label: 'Tasa final', value: formatRate(summary.finalRate) },
-    { label: 'Mínima', value: formatRate(summary.minRate) },
-    { label: 'Máxima', value: formatRate(summary.maxRate) },
+    { label: 'Tasa inicial', value: formatPairRate(summary.initialRate) },
+    { label: 'Tasa final', value: formatPairRate(summary.finalRate) },
+    { label: 'Mínima', value: formatPairRate(summary.minRate) },
+    { label: 'Máxima', value: formatPairRate(summary.maxRate) },
   ];
 
   return (

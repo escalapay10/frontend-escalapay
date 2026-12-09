@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { CurrencySelect } from '../../../components/ui/CurrencySelect';
 import { ErrorMessage } from '../../../components/ui/ErrorMessage';
 import { Spinner } from '../../../components/ui/Spinner';
-import { formatRate } from '../../../lib/format';
 import type { Currency } from '../../../types';
 import { useRate } from '../../wallet/useRate';
 import { PeriodSelector, type PeriodOption } from '../components/PeriodSelector';
 import { RateLineChart } from '../components/RateLineChart';
 import { RateSummaryCards } from '../components/RateSummaryCards';
 import { lastDaysRange, type DateRange } from '../dateRange';
+import { formatPairRate } from '../rateFormat';
 import { useRatesHistory } from '../useRatesHistory';
 
 // Pantalla Tasas (FE-6).
@@ -94,7 +94,7 @@ export default function RatesPage() {
           {current.status === 'success' && (
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <p className="text-xl font-semibold text-brand-700">
-                1 {from} = {formatRate(current.data.rate)} {to}
+                1 {from} = {formatPairRate(current.data.rate)} {to}
               </p>
               <p className="text-sm text-brand-700">
                 Cotización actual · Fuente: {current.data.provider}

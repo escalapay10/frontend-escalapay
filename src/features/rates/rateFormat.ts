@@ -35,6 +35,22 @@ export function percentChange(previous: number, current: number): number | null 
   return Math.round(((current - previous) / previous) * 10000) / 100;
 }
 
+/**
+ * Tasa de cambio con decimales según su tamaño: mínimo 4 y, si la tasa es chica
+ * (ej. ARS → USD ≈ 0,00078), los necesarios para ver 3 cifras que no sean ceros.
+ * 1275.25 → "1.275,2500" · 0.92307 → "0,9231" · 0.00078 → "0,000780".
+ * Un valor inválido (0, negativo, NaN o infinito) devuelve "—", como formatMoney.
+ */
+export function formatPairRate(rate: number): string {
+  if (!Number.isFinite(rate) || rate <= 0) return '—';
+  // floor(log10) = posición del primer dígito: 0.00078 → -4, 0.92 → -1, 1275 → 3
+  const decimals = Math.min(10, Math.max(4, 2 - Math.floor(Math.log10(rate))));
+  return new Intl.NumberFormat('es-AR', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(rate);
+}
+
 /** Verde si sube, rojo si baja y gris si no cambió. */
 export function variationColor(value: number): string {
   if (value > 0) return 'text-success';
