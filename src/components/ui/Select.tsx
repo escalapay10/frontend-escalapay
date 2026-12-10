@@ -31,8 +31,9 @@ export function Select({
         id={selectId}
         aria-invalid={Boolean(error)}
         aria-describedby={describedBy}
-        className={`h-11 w-full rounded-lg border bg-card px-3 text-base text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:opacity-60 ${
-          error ? 'border-danger' : 'border-line'
+        // Mismo alto, borde y foco que Input: en un formulario se ven parejos
+        className={`h-12 w-full rounded-lg border bg-card px-3 text-base text-ink transition-colors focus-visible:border-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 disabled:opacity-60 ${
+          error ? 'border-danger' : 'border-field'
         } ${className}`}
         {...props}
       >
