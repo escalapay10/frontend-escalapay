@@ -3,6 +3,7 @@ import { fromCents, toCents } from '../../../lib/money';
 import { mockDebit } from '../../wallet/mocks/wallet.mock';
 import { OPERATION_ERROR_MESSAGES, OperationError } from '../operationError';
 import type { OperationErrorCode } from '../operationError';
+import { randomUUID } from '../../../lib/uuid';
 
 /**
  * Backend simulado del retiro (solo se usa con VITE_USE_MOCKS=true). Sigue el contrato real
@@ -70,7 +71,7 @@ export async function mockCreateWithdrawal(
 
   const total = fromCents(cents);
   const withdrawal: Withdrawal = {
-    transactionId: crypto.randomUUID(),
+    transactionId: randomUUID(),
     type: 'WITHDRAWAL',
     currency,
     amount: total,
