@@ -4,6 +4,7 @@ import { ErrorMessage } from '../../../components/ui/ErrorMessage';
 import { Spinner } from '../../../components/ui/Spinner';
 import type { Currency } from '../../../types';
 import { useRate } from '../../wallet/useRate';
+import { PairCard } from '../components/PairCard';
 import { PeriodSelector, type PeriodOption } from '../components/PeriodSelector';
 import { RateLineChart } from '../components/RateLineChart';
 import { RateSummaryCards } from '../components/RateSummaryCards';
@@ -15,6 +16,13 @@ import { useRatesHistory } from '../useRatesHistory';
 // - Tasa actual: GET /api/rates (mismo hook que el dashboard).
 // - Gráfico y resumen: GET /api/rates/history con las fechas del período elegido.
 // El análisis es informativo: para operar, Operaciones pide una cotización nueva.
+
+/** Pares que se muestran como tarjetas (los tres de la maqueta). */
+const PAIRS: ReadonlyArray<readonly [Currency, Currency]> = [
+  ['USD', 'EUR'],
+  ['USD', 'ARS'],
+  ['EUR', 'ARS'],
+];
 
 export default function RatesPage() {
   const [from, setFrom] = useState<Currency>('USD');
@@ -39,6 +47,10 @@ export default function RatesPage() {
   function swap() {
     setFrom(to);
     setTo(from);
+  }
+  function selectPair(newFrom: Currency, newTo: Currency) {
+    setFrom(newFrom);
+    setTo(newTo);
   }
 
   return (
@@ -101,6 +113,19 @@ export default function RatesPage() {
               </p>
             </div>
           )}
+        </div>
+
+        <div role="group" aria-label="Pares frecuentes" className="grid gap-3 sm:grid-cols-3">
+          {PAIRS.map(([pairFrom, pairTo]) => (
+            <PairCard
+              key={`${pairFrom}-${pairTo}`}
+              from={pairFrom}
+              to={pairTo}
+              range={range}
+              selected={from === pairFrom && to === pairTo}
+              onSelect={selectPair}
+            />
+          ))}
         </div>
       </section>
 

@@ -56,11 +56,13 @@ describe('RatesPage', () => {
     expect(
       await screen.findByRole('slider', { name: /Evolución de 1 USD en ARS/ }),
     ).toBeInTheDocument();
-    expect(screen.getByText('+1,98 %')).toBeInTheDocument();
+    // Las tarjetas de pares también muestran +1,98 %: el resumen se busca solo en "Histórico".
+    const historico = screen.getByRole('region', { name: 'Histórico de tasas' });
+    expect(within(historico).getByText('+1,98 %')).toBeInTheDocument();
 
-    const [from, to, range] = historyCalls()[0];
-    expect([from, to]).toEqual(['USD', 'ARS']);
-    expect(range).toEqual(lastDaysRange(30));
+    const usdArs = historyCalls().filter(([from, to]) => from === 'USD' && to === 'ARS');
+    expect(usdArs.length).toBeGreaterThan(0);
+    expect(usdArs[0][2]).toEqual(lastDaysRange(30));
   });
 
   it('al elegir 7 días vuelve a pedir el historial con ese rango', async () => {
@@ -95,7 +97,8 @@ describe('RatesPage', () => {
 
   it('un error muestra el mensaje y Reintentar vuelve a pedir', async () => {
     const user = userEvent.setup();
-    vi.mocked(historyApi.getRateHistory).mockRejectedValueOnce(
+    // Las tarjetas de pares también piden historial: falla todo hasta que se reintenta.
+    vi.mocked(historyApi.getRateHistory).mockRejectedValue(
       new historyApi.RateHistoryError('FX_HISTORY_UNAVAILABLE'),
     );
     render(<RatesPage />);
@@ -103,7 +106,37 @@ describe('RatesPage', () => {
     expect(
       await screen.findByText(historyApi.RATE_HISTORY_ERROR_MESSAGES.FX_HISTORY_UNAVAILABLE),
     ).toBeInTheDocument();
+    vi.mocked(historyApi.getRateHistory).mockResolvedValue(history);
     await user.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByRole('slider', { name: /Evolución/ })).toBeInTheDocument();
+  });
+
+  it('muestra las tres tarjetas de pares y marca la del par elegido', async () => {
+    render(<RatesPage />);
+
+    const group = screen.getByRole('group', { name: 'Pares frecuentes' });
+    const cards = within(group).getAllByRole('button');
+    expect(cards).toHaveLength(3);
+    expect(cards.map((card) => card.getAttribute('aria-pressed'))).toEqual([
+      'false',
+      'true',
+      'false',
+    ]);
+    await screen.findByRole('slider', { name: /Evolución de 1 USD en ARS/ });
+  });
+
+  it('tocar una tarjeta cambia el par de los selectores y del gráfico', async () => {
+    const user = userEvent.setup();
+    render(<RatesPage />);
+    await screen.findByRole('slider', { name: /Evolución de 1 USD en ARS/ });
+
+    const group = screen.getByRole('group', { name: 'Pares frecuentes' });
+    await user.click(within(group).getAllByRole('button')[2]); // EUR → ARS
+
+    expect(screen.getByLabelText('Desde')).toHaveValue('EUR');
+    expect(screen.getByLabelText('Hacia')).toHaveValue('ARS');
+    expect(
+      await screen.findByRole('slider', { name: /Evolución de 1 EUR en ARS/ }),
+    ).toBeInTheDocument();
   });
 });
