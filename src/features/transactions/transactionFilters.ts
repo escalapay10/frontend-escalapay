@@ -22,6 +22,11 @@ export const EMPTY_FILTERS: TransactionFilterValues = {
   to: '',
 };
 
+/** Hay algún filtro elegido (para ofrecer "Limpiar filtros" y para distinguir "sin resultados"). */
+export function hasActiveFilters(values: TransactionFilterValues): boolean {
+  return values.type !== '' || values.currency !== '' || values.from !== '' || values.to !== '';
+}
+
 /** "Desde" mayor que "hasta": el backend lo rechazaría con 400, así que ni se envía. */
 export function isRangeInvalid(values: TransactionFilterValues): boolean {
   return values.from !== '' && values.to !== '' && values.from > values.to;

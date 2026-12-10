@@ -1,8 +1,9 @@
+import type { MouseEvent } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
 import { Select } from '../../../components/ui/Select';
 import type { Currency, TransactionType } from '../../../types';
-import { EMPTY_FILTERS, isRangeInvalid } from '../transactionFilters';
+import { EMPTY_FILTERS, hasActiveFilters, isRangeInvalid } from '../transactionFilters';
 import type { TransactionFilterValues } from '../transactionFilters';
 import { transactionTypeLabel } from '../transactionFormat';
 
@@ -16,12 +17,21 @@ const TYPES: ReadonlyArray<TransactionType> = ['DEPOSIT', 'BUY', 'WITHDRAWAL'];
 const CURRENCIES: ReadonlyArray<Currency> = ['USD', 'EUR', 'ARS'];
 
 /**
+ * En Chrome de escritorio, hacer clic en el texto de un campo de fecha solo selecciona el día,
+ * mes o año; el calendario se abría únicamente con el icono. showPicker() lo abre con un clic en
+ * cualquier parte del campo. El `?.` evita un error en navegadores que no tienen esa función.
+ * En el celular el navegador ya abre su selector al tocar el campo.
+ */
+function openDatePicker(event: MouseEvent<HTMLInputElement>) {
+  event.currentTarget.showPicker?.();
+}
+
+/**
  * Formulario de filtros de Movimientos. No guarda nada: los valores viven en la página
  * (componente "controlado"), así la página sabe siempre qué filtros están activos.
  */
 export function TransactionFilters({ values, onChange }: TransactionFiltersProps) {
-  const hasFilters =
-    values.type !== '' || values.currency !== '' || values.from !== '' || values.to !== '';
+  const hasFilters = hasActiveFilters(values);
 
   return (
     <form
@@ -68,6 +78,7 @@ export function TransactionFilters({ values, onChange }: TransactionFiltersProps
           type="date"
           label="Desde"
           value={values.from}
+          onClick={openDatePicker}
           onChange={(event) => onChange({ ...values, from: event.target.value })}
         />
 
@@ -75,6 +86,7 @@ export function TransactionFilters({ values, onChange }: TransactionFiltersProps
           type="date"
           label="Hasta"
           value={values.to}
+          onClick={openDatePicker}
           error={
             isRangeInvalid(values)
               ? 'La fecha "hasta" no puede ser anterior a "desde".'
