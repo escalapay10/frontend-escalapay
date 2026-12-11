@@ -2,7 +2,6 @@ import type { Currency, Withdrawal, WithdrawalRequest } from '../../../types';
 import { fromCents, toCents } from '../../../lib/money';
 import { mockDebit } from '../../wallet/mocks/wallet.mock';
 import { OPERATION_ERROR_MESSAGES, OperationError } from '../operationError';
-import type { OperationErrorCode } from '../operationError';
 import { randomUUID } from '../../../lib/uuid';
 
 /**
@@ -41,7 +40,7 @@ function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function fail(code: OperationErrorCode): never {
+function fail(code: keyof typeof OPERATION_ERROR_MESSAGES): never {
   throw new OperationError(code, OPERATION_ERROR_MESSAGES[code]);
 }
 
