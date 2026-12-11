@@ -27,6 +27,20 @@ export function formatMoney(amount: Money | number, currency: Currency): string 
   );
 }
 
+/**
+ * Igual que formatMoney pero SIN la moneda: solo el número con 2 decimales (ej. 1.234,50).
+ * Es para pantallas que muestran la moneda en otro lugar (una columna aparte, por ejemplo).
+ */
+export function formatAmount(amount: Money | number): string {
+  const value = typeof amount === 'string' ? amount.trim() : amount;
+  if (value === '' || Number.isNaN(Number(value))) return '—';
+
+  return new Intl.NumberFormat('es-AR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value as unknown as number);
+}
+
 export function formatDate(
   value: string | number | Date,
   options?: { withTime?: boolean },
