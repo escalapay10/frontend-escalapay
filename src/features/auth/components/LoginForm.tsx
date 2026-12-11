@@ -4,37 +4,44 @@ import { Button } from '../../../components/ui/Button';
 import { ErrorMessage } from '../../../components/ui/ErrorMessage';
 import { Input } from '../../../components/ui/Input';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
+import { focusFirstInvalid, useLiveValidation } from '../../../lib/useLiveValidation';
 import { AuthError, AUTH_ERROR_MESSAGES } from '../authError';
 import { useAuth } from '../useAuth';
 import { validateEmail, validateLoginPassword } from '../validation';
 
-interface FieldErrors {
-  email?: string;
-  password?: string;
-}
+const IDS = { email: 'login-email', password: 'login-contrasena' } as const;
 
 /**
- * Al iniciar sesión con éxito NO navega: el cambio de estado de AuthContext hace
- * que PublicOnlyRoute redirija solo (respetando la página que el usuario quería ver).
+ * Login con validación en vivo SOLO del formato del email (avisa al salir del campo).
+ * La contraseña solo se pide al enviar y sin mostrar reglas: así no le damos pistas a quien
+ * intenta adivinarla; si las credenciales son correctas lo decide el backend.
+ *
+ * Al iniciar sesión con éxito NO navega: el cambio de estado de AuthContext hace que
+ * PublicOnlyRoute redirija solo (respetando la página que el usuario quería ver).
  */
 export function LoginForm() {
   const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const live = useLiveValidation<'email'>();
+
+  const emailError = validateEmail(email);
+  const passwordError = validateLoginPassword(password);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setServerError(null);
+    live.markSubmitAttempted();
 
-    const errors: FieldErrors = {
-      email: validateEmail(email),
-      password: validateLoginPassword(password),
-    };
-    setFieldErrors(errors);
-    if (errors.email || errors.password) return;
+    if (emailError || passwordError) {
+      focusFirstInvalid([
+        [IDS.email, emailError],
+        [IDS.password, passwordError],
+      ]);
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -53,19 +60,22 @@ export function LoginForm() {
         )}
 
         <Input
+          id={IDS.email}
           label="Correo electrónico"
           type="email"
           placeholder="nombre@correo.com"
           autoComplete="email"
           value={email}
-          error={fieldErrors.email}
+          error={live.isVisible('email') ? emailError : undefined}
           onChange={(event) => setEmail(event.target.value)}
+          onBlur={(event) => live.touch('email', event.target.value)}
         />
         <PasswordInput
+          id={IDS.password}
           label="Contraseña"
           autoComplete="current-password"
           value={password}
-          error={fieldErrors.password}
+          error={live.submitAttempted ? passwordError : undefined}
           onChange={(event) => setPassword(event.target.value)}
         />
 
