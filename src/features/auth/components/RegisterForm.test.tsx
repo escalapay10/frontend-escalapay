@@ -219,3 +219,90 @@ describe('RegisterForm', () => {
     );
   });
 });
+
+/**
+ * Lo que el lector de pantalla anuncia como descripción del campo: el texto del elemento
+ * al que apunta aria-describedby, sin los íconos decorativos (aria-hidden).
+ */
+function describedText(field: HTMLElement) {
+  const id = field.getAttribute('aria-describedby');
+  const description = id ? document.getElementById(id)?.cloneNode(true) : null;
+  if (!(description instanceof HTMLElement)) return '';
+  description.querySelectorAll('[aria-hidden="true"]').forEach((icon) => icon.remove());
+  return description.textContent?.trim() ?? '';
+}
+
+describe('RegisterForm · validación en vivo', () => {
+  beforeEach(() => {
+    vi.mocked(authApi.register).mockReset();
+  });
+
+  it('no marca el email mientras se escribe; lo marca al salir del campo', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.type(screen.getByLabelText('Correo electrónico'), 'ana@');
+    expect(screen.queryByText('Ingresá un email válido.')).not.toBeInTheDocument();
+
+    await user.tab();
+    expect(screen.getByText('Ingresá un email válido.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Correo electrónico')).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('una vez visible, el error se va apenas el valor queda bien (sin volver a enviar)', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    const email = screen.getByLabelText('Correo electrónico');
+    await user.type(email, 'ana@');
+    await user.tab();
+    expect(screen.getByText('Ingresá un email válido.')).toBeInTheDocument();
+
+    await user.type(email, 'escalapay.com');
+    expect(screen.queryByText('Ingresá un email válido.')).not.toBeInTheDocument();
+  });
+
+  it('pasar por un campo vacío con Tab no lo marca como obligatorio', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.click(screen.getByLabelText('Nombre completo'));
+    await user.tab();
+    expect(screen.queryByText('Ingresá tu nombre.')).not.toBeInTheDocument();
+  });
+
+  it('la ayuda de la contraseña está siempre visible y se tilda al llegar a 8 caracteres', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    const password = screen.getByLabelText('Contraseña');
+    expect(describedText(password)).toBe('Requisito: Al menos 8 caracteres');
+
+    await user.type(password, '1234567');
+    expect(describedText(password)).toBe('Requisito: Al menos 8 caracteres');
+
+    await user.type(password, '8');
+    expect(describedText(password)).toBe('Cumplido: Al menos 8 caracteres');
+  });
+
+  it('avisa "Las contraseñas coinciden" solo cuando coinciden', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.type(screen.getByLabelText('Contraseña'), 'Secreta123');
+    const confirmation = screen.getByLabelText('Confirmar contraseña');
+
+    await user.type(confirmation, 'Secreta12');
+    expect(screen.queryByText('Las contraseñas coinciden')).not.toBeInTheDocument();
+
+    await user.type(confirmation, '3');
+    expect(describedText(confirmation)).toBe('Cumplido: Las contraseñas coinciden');
+  });
+
+  it('al enviar con errores lleva el foco al primer campo inválido y no llama al backend', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await fillForm(user, { name: 'Ana Pérez', email: 'ana@', password: 'Secreta123' });
+    await submit(user);
+
+    expect(screen.getByLabelText('Correo electrónico')).toHaveFocus();
+    expect(screen.getByText('Ingresá un email válido.')).toBeInTheDocument();
+    expect(screen.getByText('Repetí tu contraseña.')).toBeInTheDocument();
+    expect(authApi.register).not.toHaveBeenCalled();
+  });
+});

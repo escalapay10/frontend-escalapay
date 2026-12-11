@@ -4,6 +4,7 @@ import { Button } from '../../../components/ui/Button';
 import { ErrorMessage } from '../../../components/ui/ErrorMessage';
 import { Input } from '../../../components/ui/Input';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
+import { focusFirstInvalid, useLiveValidation } from '../../../lib/useLiveValidation';
 import { AuthError, AUTH_ERROR_MESSAGES } from '../authError';
 import { useAuth } from '../useAuth';
 import {
@@ -13,18 +14,25 @@ import {
   validateNewPassword,
   validatePasswordConfirmation,
 } from '../validation';
+import { Requirement } from './Requirement';
 
-interface FieldErrors {
-  name?: string;
-  email?: string;
-  password?: string;
-  confirmation?: string;
-}
+type Field = 'name' | 'email' | 'password' | 'confirmation';
+
+/** ids fijos: para llevar el foco al primer campo con error al enviar */
+const IDS: Record<Field, string> = {
+  name: 'registro-nombre',
+  email: 'registro-email',
+  password: 'registro-contrasena',
+  confirmation: 'registro-confirmacion',
+};
 
 /**
- * Tras registrarse el backend devuelve token + usuario, por lo que la sesión
- * queda iniciada y PublicOnlyRoute redirige al dashboard (donde aparecerá
- * el saldo inicial ficticio que registra el backend).
+ * Registro con validación en vivo (pedido del mentor): cada campo avisa al salir de él y el
+ * error se va apenas se corrige, sin esperar a "Crear cuenta". "Este email ya está registrado"
+ * se sigue avisando al enviar: solo lo sabe el backend.
+ *
+ * Tras registrarse el backend devuelve token + usuario, por lo que la sesión queda iniciada y
+ * PublicOnlyRoute redirige al dashboard (donde aparece el saldo inicial ficticio del backend).
  */
 export function RegisterForm() {
   const { register } = useAuth();
@@ -32,22 +40,36 @@ export function RegisterForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const live = useLiveValidation<Field>();
+
+  // Las reglas son las de validation.ts; se recalculan en cada render (validación en vivo)
+  const errors: Record<Field, string | undefined> = {
+    name: validateName(name),
+    email: validateEmail(email),
+    password: validateNewPassword(password),
+    confirmation: validatePasswordConfirmation(password, confirmation),
+  };
+  const shown = (field: Field) => (live.isVisible(field) ? errors[field] : undefined);
+
+  const longEnough = password.length >= PASSWORD_MIN_LENGTH && password.trim().length > 0;
+  const passwordsMatch = confirmation.length > 0 && password === confirmation;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setServerError(null);
+    live.markSubmitAttempted();
 
-    const errors: FieldErrors = {
-      name: validateName(name),
-      email: validateEmail(email),
-      password: validateNewPassword(password),
-      confirmation: validatePasswordConfirmation(password, confirmation),
-    };
-    setFieldErrors(errors);
-    if (Object.values(errors).some(Boolean)) return;
+    if (Object.values(errors).some(Boolean)) {
+      focusFirstInvalid([
+        [IDS.name, errors.name],
+        [IDS.email, errors.email],
+        [IDS.password, errors.password],
+        [IDS.confirmation, errors.confirmation],
+      ]);
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -66,35 +88,48 @@ export function RegisterForm() {
         )}
 
         <Input
+          id={IDS.name}
           label="Nombre completo"
           autoComplete="name"
           value={name}
-          error={fieldErrors.name}
+          error={shown('name')}
           onChange={(event) => setName(event.target.value)}
+          onBlur={(event) => live.touch('name', event.target.value)}
         />
         <Input
+          id={IDS.email}
           label="Correo electrónico"
           type="email"
           placeholder="nombre@correo.com"
           autoComplete="email"
           value={email}
-          error={fieldErrors.email}
+          error={shown('email')}
           onChange={(event) => setEmail(event.target.value)}
+          onBlur={(event) => live.touch('email', event.target.value)}
         />
         <PasswordInput
+          id={IDS.password}
           label="Contraseña"
           autoComplete="new-password"
-          hint={`Mínimo ${PASSWORD_MIN_LENGTH} caracteres.`}
           value={password}
-          error={fieldErrors.password}
+          error={shown('password')}
+          hint={
+            <Requirement met={longEnough}>Al menos {PASSWORD_MIN_LENGTH} caracteres</Requirement>
+          }
           onChange={(event) => setPassword(event.target.value)}
+          onBlur={(event) => live.touch('password', event.target.value)}
         />
         <PasswordInput
+          id={IDS.confirmation}
           label="Confirmar contraseña"
           autoComplete="new-password"
           value={confirmation}
-          error={fieldErrors.confirmation}
+          error={shown('confirmation')}
+          hint={
+            passwordsMatch ? <Requirement met>Las contraseñas coinciden</Requirement> : undefined
+          }
           onChange={(event) => setConfirmation(event.target.value)}
+          onBlur={(event) => live.touch('confirmation', event.target.value)}
         />
 
         <Button type="submit" size="lg" loading={submitting} className="mt-2 w-full">
