@@ -7,6 +7,12 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   error?: string;
   /** Ayuda debajo del campo (texto o, por ejemplo, una lista de requisitos con ✓). Se oculta si hay error. */
   hint?: ReactNode;
+  /**
+   * Anuncia en el lector de pantalla los cambios de la ayuda (por ejemplo, cuando un requisito
+   * pasa a ✓). El contenedor queda siempre en la página: una región aria-live solo anuncia los
+   * cambios de un elemento que ya existía, no el contenido de uno que recién aparece.
+   */
+  liveHint?: boolean;
   /** Elemento dentro del campo, a la derecha (por ejemplo, el botón "Mostrar" de una contraseña) */
   endAdornment?: ReactNode;
 }
@@ -15,6 +21,7 @@ export function Input({
   label,
   error,
   hint,
+  liveHint = false,
   endAdornment,
   className = '',
   id,
@@ -50,10 +57,17 @@ export function Input({
           {error}
         </p>
       )}
-      {!error && hint && (
-        <p id={`${inputId}-hint`} className="text-sm text-muted">
-          {hint}
-        </p>
+      {/* <div> y no <p>: la ayuda puede traer bloques (una lista, varios requisitos) y un bloque
+          dentro de un <p> es HTML inválido. Vacío no ocupa lugar (empty:-mt-1.5 compensa el gap)
+          pero sigue en la página, para que el lector de pantalla anuncie lo que aparezca. */}
+      {(liveHint || (!error && hint)) && (
+        <div
+          id={`${inputId}-hint`}
+          aria-live={liveHint ? 'polite' : undefined}
+          className="text-sm text-muted empty:-mt-1.5"
+        >
+          {!error && hint}
+        </div>
       )}
     </div>
   );
