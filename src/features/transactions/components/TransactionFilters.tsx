@@ -1,11 +1,11 @@
 import type { MouseEvent } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
-import { Select } from '../../../components/ui/Select';
 import type { Currency, TransactionType } from '../../../types';
 import { EMPTY_FILTERS, hasActiveFilters, isRangeInvalid } from '../transactionFilters';
 import type { TransactionFilterValues } from '../transactionFilters';
 import { transactionTypeLabel } from '../transactionFormat';
+import { SegmentedControl } from './SegmentedControl';
 
 interface TransactionFiltersProps {
   values: TransactionFilterValues;
@@ -15,6 +15,21 @@ interface TransactionFiltersProps {
 
 const TYPES: ReadonlyArray<TransactionType> = ['DEPOSIT', 'BUY', 'WITHDRAWAL'];
 const CURRENCIES: ReadonlyArray<Currency> = ['USD', 'EUR', 'ARS'];
+
+// "" significa "sin filtro": es el valor que ya usa transactionFilters (EMPTY_FILTERS) y que
+// toTransactionsQuery convierte en "no mandar ese parámetro".
+const TYPE_OPTIONS: ReadonlyArray<{ value: TransactionFilterValues['type']; label: string }> = [
+  { value: '', label: 'Todos' },
+  ...TYPES.map((type) => ({ value: type, label: transactionTypeLabel(type) })),
+];
+
+const CURRENCY_OPTIONS: ReadonlyArray<{
+  value: TransactionFilterValues['currency'];
+  label: string;
+}> = [
+  { value: '', label: 'Todas' },
+  ...CURRENCIES.map((currency) => ({ value: currency, label: currency })),
+];
 
 /**
  * En Chrome de escritorio, hacer clic en el texto de un campo de fecha solo selecciona el día,
@@ -38,41 +53,22 @@ export function TransactionFilters({ values, onChange }: TransactionFiltersProps
       aria-label="Filtros de movimientos"
       // Los filtros se aplican al cambiar cada campo: no hay botón "Buscar", así que Enter no envía nada.
       onSubmit={(event) => event.preventDefault()}
-      className="space-y-3"
+      className="space-y-3 rounded-xl border border-line bg-card p-4"
     >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Select
-          label="Tipo"
+      <div className="grid gap-4 sm:grid-cols-2">
+        <SegmentedControl
+          label="Tipo de operación"
+          options={TYPE_OPTIONS}
           value={values.type}
-          onChange={(event) =>
-            onChange({ ...values, type: event.target.value as TransactionFilterValues['type'] })
-          }
-        >
-          <option value="">Todos</option>
-          {TYPES.map((type) => (
-            <option key={type} value={type}>
-              {transactionTypeLabel(type)}
-            </option>
-          ))}
-        </Select>
+          onChange={(type) => onChange({ ...values, type })}
+        />
 
-        <Select
+        <SegmentedControl
           label="Moneda"
+          options={CURRENCY_OPTIONS}
           value={values.currency}
-          onChange={(event) =>
-            onChange({
-              ...values,
-              currency: event.target.value as TransactionFilterValues['currency'],
-            })
-          }
-        >
-          <option value="">Todas</option>
-          {CURRENCIES.map((currency) => (
-            <option key={currency} value={currency}>
-              {currency}
-            </option>
-          ))}
-        </Select>
+          onChange={(currency) => onChange({ ...values, currency })}
+        />
 
         <Input
           type="date"
