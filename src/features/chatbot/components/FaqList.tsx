@@ -1,0 +1,53 @@
+interface FaqListProps {
+  /** Se llama con el texto de la pregunta elegida; quien la usa decide enviarla al chat. */
+  onSelect: (question: string) => void;
+  /** Sin envío posible (hay una respuesta en camino o el bloqueo por límite está activo). */
+  disabled?: boolean;
+}
+
+/**
+ * Las 10 preguntas frecuentes del contrato del chat (sección 7), tal cual están escritas ahí.
+ * Si el contrato cambia, se actualiza esta lista. Cada pregunta tiene menos de 250 caracteres,
+ * así que siempre pasa la validación del mensaje.
+ */
+const FAQ_QUESTIONS: ReadonlyArray<string> = [
+  '¿Qué es Escala Pay?',
+  '¿Qué monedas puedo utilizar?',
+  '¿Cómo puedo consultar mi saldo?',
+  '¿Cómo puedo convertir monedas?',
+  '¿Qué es una cotización?',
+  '¿Cuánto tiempo dura una cotización?',
+  '¿Escala Pay cobra comisiones?',
+  '¿Dónde puedo ver mis movimientos?',
+  '¿Puedo consultar el historial de tasas?',
+  '¿Puedo realizar una operación desde el chat?',
+];
+
+/**
+ * Preguntas sugeridas para empezar la conversación sin escribir (útil en el celular, donde
+ * escribir cuesta más). Tocar una equivale a escribirla y enviarla. Es la zona que se desplaza
+ * mientras el chat está vacío: el contenedor padre le da la altura.
+ */
+export function FaqList({ onSelect, disabled = false }: FaqListProps) {
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+      <p className="text-sm font-medium text-ink">Preguntas frecuentes</p>
+      <p className="mt-0.5 text-sm text-muted">Tocá una pregunta o escribí la tuya.</p>
+
+      <ul className="mt-3 flex flex-col gap-2">
+        {FAQ_QUESTIONS.map((question) => (
+          <li key={question}>
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => onSelect(question)}
+              className="min-h-11 w-full rounded-lg border border-line bg-card px-3 py-2 text-left text-sm text-ink hover:border-brand-300 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-line disabled:hover:bg-card"
+            >
+              {question}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

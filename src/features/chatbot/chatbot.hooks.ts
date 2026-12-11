@@ -52,52 +52,58 @@ export function useChat() {
   }, []);
 
   /**
-   * Valida y envía. Devuelve `true` si el mensaje se aceptó (el widget puede vaciar el campo) y
-   * `false` si no se envió (mensaje inválido, envío en curso o bloqueo activo).
+   * Pide la respuesta y la agrega al historial. Nunca lanza error: cualquier falla se convierte
+   * en un globo de aviso. Quien la llama ya cerró el candado (sendingRef) y esta función lo abre
+   * al terminar.
+   */
+  const deliver = useCallback(async (text: string): Promise<void> => {
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    setIsSending(true);
+    setMessages((current) => [...current, { id: randomUUID(), role: 'user', text }]);
+
+    try {
+      const { reply, provider } = await sendChatMessage(text, controller.signal);
+      if (controller.signal.aborted) return;
+      setMessages((current) => [
+        ...current,
+        { id: randomUUID(), role: 'assistant', text: reply, provider },
+      ]);
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      const chatError =
+        error instanceof ChatError ? error : new ChatError('UNKNOWN', CHAT_ERROR_MESSAGES.UNKNOWN);
+      setMessages((current) => [
+        ...current,
+        { id: randomUUID(), role: 'error', text: chatError.message },
+      ]);
+      if (chatError.code === 'RATE_LIMIT_EXCEEDED') {
+        const now = Date.now();
+        setCooldown({ until: now + RATE_LIMIT_COOLDOWN_SECONDS * 1000, now });
+      }
+    } finally {
+      sendingRef.current = false;
+      if (!controller.signal.aborted) setIsSending(false);
+    }
+  }, []);
+
+  /**
+   * Valida y manda el mensaje. Responde AL INSTANTE: `true` si lo aceptó (la respuesta llega
+   * después, el widget ya puede vaciar el campo) y `false` si no lo mandó (mensaje inválido,
+   * envío en curso o bloqueo activo: lo escrito se conserva).
    */
   const send = useCallback(
-    async (input: string): Promise<boolean> => {
+    (input: string): boolean => {
       if (sendingRef.current || isBlocked) return false;
       const checked = checkChatMessage(input);
       if (!checked.ok) return false;
 
-      const controller = new AbortController();
-      controllerRef.current = controller;
+      // El candado se cierra ACÁ, de forma síncrona: una segunda llamada en el mismo instante ya lo ve.
       sendingRef.current = true;
-      setIsSending(true);
-      setMessages((current) => [
-        ...current,
-        { id: randomUUID(), role: 'user', text: checked.text },
-      ]);
-
-      try {
-        const { reply, provider } = await sendChatMessage(checked.text, controller.signal);
-        if (controller.signal.aborted) return true;
-        setMessages((current) => [
-          ...current,
-          { id: randomUUID(), role: 'assistant', text: reply, provider },
-        ]);
-      } catch (error) {
-        if (controller.signal.aborted) return true;
-        const chatError =
-          error instanceof ChatError
-            ? error
-            : new ChatError('UNKNOWN', CHAT_ERROR_MESSAGES.UNKNOWN);
-        setMessages((current) => [
-          ...current,
-          { id: randomUUID(), role: 'error', text: chatError.message },
-        ]);
-        if (chatError.code === 'RATE_LIMIT_EXCEEDED') {
-          const now = Date.now();
-          setCooldown({ until: now + RATE_LIMIT_COOLDOWN_SECONDS * 1000, now });
-        }
-      } finally {
-        sendingRef.current = false;
-        if (!controller.signal.aborted) setIsSending(false);
-      }
+      void deliver(checked.text);
       return true;
     },
-    [isBlocked],
+    [isBlocked, deliver],
   );
 
   return { messages, isSending, cooldownSeconds, send };
