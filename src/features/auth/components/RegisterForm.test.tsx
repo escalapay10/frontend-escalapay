@@ -305,4 +305,19 @@ describe('RegisterForm · validación en vivo', () => {
     expect(screen.getByText('Repetí tu contraseña.')).toBeInTheDocument();
     expect(authApi.register).not.toHaveBeenCalled();
   });
+
+  it('las ayudas de contraseña se anuncian al cambiar (aria-live), incluso "coinciden" que aparece después', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    const passwordHint = document.getElementById('registro-contrasena-hint');
+    const confirmationHint = document.getElementById('registro-confirmacion-hint');
+    expect(passwordHint).toHaveAttribute('aria-live', 'polite');
+    expect(confirmationHint).toHaveAttribute('aria-live', 'polite');
+    expect(confirmationHint).toBeEmptyDOMElement();
+
+    await user.type(screen.getByLabelText('Contraseña'), 'Secreta123');
+    await user.type(screen.getByLabelText('Confirmar contraseña'), 'Secreta123');
+    expect(document.getElementById('registro-confirmacion-hint')).toBe(confirmationHint);
+    expect(confirmationHint).toHaveTextContent('Las contraseñas coinciden');
+  });
 });
