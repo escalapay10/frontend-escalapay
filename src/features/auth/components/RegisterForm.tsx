@@ -113,6 +113,7 @@ export function RegisterForm() {
           autoComplete="new-password"
           value={password}
           error={shown('password')}
+          liveHint
           hint={
             <Requirement met={longEnough}>Al menos {PASSWORD_MIN_LENGTH} caracteres</Requirement>
           }
@@ -125,6 +126,7 @@ export function RegisterForm() {
           autoComplete="new-password"
           value={confirmation}
           error={shown('confirmation')}
+          liveHint
           hint={
             passwordsMatch ? <Requirement met>Las contraseñas coinciden</Requirement> : undefined
           }
