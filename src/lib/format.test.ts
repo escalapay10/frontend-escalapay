@@ -1,5 +1,36 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatMoney, formatRate } from './format';
+import { formatAmount, formatDate, formatMoney, formatRate } from './format';
+
+describe('formatAmount', () => {
+  it('formatea solo el número, con dos decimales y separadores es-AR', () => {
+    expect(formatAmount(1500.5)).toBe('1.500,50');
+    expect(formatAmount(0.5)).toBe('0,50');
+  });
+
+  it('no lleva símbolo ni código de moneda', () => {
+    expect(formatAmount(1000)).not.toMatch(/[A-Za-z$€]/);
+  });
+
+  it('acepta montos como string, tal como llegan de la API', () => {
+    expect(formatAmount('1500.50')).toBe('1.500,50');
+    expect(formatAmount('1200.50000000')).toBe('1.200,50');
+  });
+
+  it('no pierde precisión en montos que un number no puede representar', () => {
+    expect(formatAmount('9007199254740993.00')).toBe('9.007.199.254.740.993,00');
+  });
+
+  it('muestra un guion ante un monto vacío o no numérico', () => {
+    expect(formatAmount('')).toBe('—');
+    expect(formatAmount('abc')).toBe('—');
+  });
+
+  it('maneja montos negativos', () => {
+    const formatted = formatAmount(-20);
+    expect(formatted).toContain('20,00');
+    expect(formatted.startsWith('-')).toBe(true);
+  });
+});
 
 describe('formatMoney', () => {
   it('formatea USD con dos decimales y separadores es-AR', () => {
