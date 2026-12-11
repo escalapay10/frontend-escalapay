@@ -48,9 +48,7 @@ export function SegmentedControl<T extends string>({
               aria-pressed={selected}
               onClick={() => onChange(option.value)}
               className={`h-10 flex-1 whitespace-nowrap rounded-md px-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
-                selected
-                  ? 'bg-brand-100 font-semibold text-brand-700'
-                  : 'text-ink hover:bg-surface'
+                selected ? 'bg-brand-100 font-semibold text-brand-700' : 'text-ink hover:bg-surface'
               }`}
             >
               {option.label}

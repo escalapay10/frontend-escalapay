@@ -35,7 +35,12 @@ export function Pagination({ page, total, limit, onPageChange }: PaginationProps
       </p>
 
       <div className="flex items-center justify-between gap-2 md:justify-end">
-        <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={page <= 1}
+          onClick={() => onPageChange(page - 1)}
+        >
           Anterior
         </Button>
 

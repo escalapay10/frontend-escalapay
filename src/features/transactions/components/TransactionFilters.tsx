@@ -84,9 +84,7 @@ export function TransactionFilters({ values, onChange }: TransactionFiltersProps
           value={values.to}
           onClick={openDatePicker}
           error={
-            isRangeInvalid(values)
-              ? 'La fecha "hasta" no puede ser anterior a "desde".'
-              : undefined
+            isRangeInvalid(values) ? 'La fecha "hasta" no puede ser anterior a "desde".' : undefined
           }
           onChange={(event) => onChange({ ...values, to: event.target.value })}
         />

@@ -51,9 +51,7 @@ export function useTransactions(query: TransactionsQuery = {}) {
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
         const message =
-          error instanceof TransactionError
-            ? error.message
-            : TRANSACTION_ERROR_MESSAGES.UNKNOWN;
+          error instanceof TransactionError ? error.message : TRANSACTION_ERROR_MESSAGES.UNKNOWN;
         setSettled({ key, result: { status: 'error', message } });
       });
 
