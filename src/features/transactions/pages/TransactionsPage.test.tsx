@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Paginated, Transaction } from '../../../types';
@@ -62,8 +62,20 @@ describe('TransactionsPage', () => {
     expect(await screen.findAllByRole('listitem')).toHaveLength(10);
     expect(screen.getByText('25 movimientos')).toBeInTheDocument();
     expect(screen.getByText('Página 1 de 3')).toBeInTheDocument();
+    expect(screen.getByText('Mostrando 1-10 de 25 resultados')).toBeInTheDocument();
     // la primera página pide page 1 y el límite de la pantalla
     expect(lastQuery()).toMatchObject({ page: 1, limit: 10 });
+  });
+
+  it('muestra el monto sin moneda y la moneda aparte', async () => {
+    vi.mocked(getTransactions).mockResolvedValue(response(1, 1));
+    render(<TransactionsPage />);
+
+    // el depósito de prueba es de USD 1000: el monto trae solo el número con su signo...
+    expect(await screen.findByText('+ 1.000,00')).toBeInTheDocument();
+    // ...y la moneda sale en su propio lugar, dentro de la fila (los botones de filtro
+    // también dicen "USD", por eso se busca dentro del listitem)
+    expect(within(screen.getByRole('listitem')).getByText('USD')).toBeInTheDocument();
   });
 
   it('con un solo movimiento lo dice en singular y no muestra paginación', async () => {
@@ -104,11 +116,26 @@ describe('TransactionsPage', () => {
     render(<TransactionsPage />);
     await screen.findAllByRole('listitem');
 
-    await user.selectOptions(screen.getByLabelText('Tipo'), 'WITHDRAWAL');
+    await user.click(screen.getByRole('button', { name: 'Retiro' }));
 
     expect(
       await screen.findByText('No hay movimientos que coincidan con esos filtros.'),
     ).toBeInTheDocument();
+  });
+
+  it('el filtro elegido queda marcado y es el que se pide', async () => {
+    const user = userEvent.setup();
+    vi.mocked(getTransactions).mockResolvedValue(response(10, 25));
+    render(<TransactionsPage />);
+    await screen.findAllByRole('listitem');
+    // al empezar, "Todos" está elegido
+    expect(screen.getByRole('button', { name: 'Todos' })).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(screen.getByRole('button', { name: 'Retiro' }));
+
+    expect(screen.getByRole('button', { name: 'Retiro' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Todos' })).toHaveAttribute('aria-pressed', 'false');
+    expect(lastQuery()).toMatchObject({ type: 'WITHDRAWAL' });
   });
 
   it('"Siguiente" pide la página 2', async () => {
@@ -121,7 +148,25 @@ describe('TransactionsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Siguiente' }));
 
     expect(await screen.findByText('Página 2 de 3')).toBeInTheDocument();
+    expect(screen.getByText('Mostrando 11-20 de 25 resultados')).toBeInTheDocument();
     expect(lastQuery()).toMatchObject({ page: 2 });
+  });
+
+  it('un número de página pide esa página y la última puede venir incompleta', async () => {
+    const user = userEvent.setup();
+    vi.mocked(getTransactions).mockResolvedValueOnce(response(10, 25));
+    vi.mocked(getTransactions).mockResolvedValue(response(5, 25, 3));
+    render(<TransactionsPage />);
+    await screen.findByText('Página 1 de 3');
+
+    await user.click(screen.getByRole('button', { name: 'Ir a la página 3' }));
+
+    expect(await screen.findByText('Mostrando 21-25 de 25 resultados')).toBeInTheDocument();
+    expect(lastQuery()).toMatchObject({ page: 3 });
+    expect(screen.getByRole('button', { name: 'Ir a la página 3' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
   });
 
   it('mientras llega la página nueva no se muestra la anterior', async () => {
@@ -147,7 +192,7 @@ describe('TransactionsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Siguiente' }));
     await screen.findByText('Página 2 de 3');
 
-    await user.selectOptions(screen.getByLabelText('Tipo'), 'WITHDRAWAL');
+    await user.click(screen.getByRole('button', { name: 'Retiro' }));
 
     expect(await screen.findByText('4 movimientos')).toBeInTheDocument();
     expect(lastQuery()).toMatchObject({ type: 'WITHDRAWAL', page: 1 });
@@ -160,7 +205,7 @@ describe('TransactionsPage', () => {
     await screen.findAllByRole('listitem');
     expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).not.toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText('Moneda'), 'ARS');
+    await user.click(screen.getByRole('button', { name: 'ARS' }));
     expect(lastQuery()).toMatchObject({ currency: 'ARS' });
 
     await user.click(await screen.findByRole('button', { name: 'Limpiar filtros' }));
