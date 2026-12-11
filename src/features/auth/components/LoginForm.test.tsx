@@ -97,3 +97,45 @@ describe('LoginForm', () => {
     expect(window.localStorage.getItem('escalapay.token')).toBeNull();
   });
 });
+
+describe('LoginForm · validación en vivo', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    vi.resetAllMocks();
+  });
+
+  it('marca el formato del email al salir del campo y lo borra apenas se corrige', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    const email = screen.getByLabelText('Correo electrónico');
+    await user.type(email, 'ana@');
+    expect(screen.queryByText('Ingresá un email válido.')).not.toBeInTheDocument();
+
+    await user.tab();
+    expect(screen.getByText('Ingresá un email válido.')).toBeInTheDocument();
+
+    await user.type(email, 'escalapay.com');
+    expect(screen.queryByText('Ingresá un email válido.')).not.toBeInTheDocument();
+  });
+
+  it('no muestra reglas de contraseña: solo pide que no esté vacía, y al enviar', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    const password = screen.getByLabelText('Contraseña');
+    await user.type(password, '1');
+    await user.tab();
+    expect(screen.queryByText(/caracteres/)).not.toBeInTheDocument();
+    expect(password).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('al enviar con errores lleva el foco al primer campo inválido', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.type(screen.getByLabelText('Correo electrónico'), 'ana@escalapay.com');
+    await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
+
+    expect(screen.getByLabelText('Contraseña')).toHaveFocus();
+    expect(screen.getByText('Ingresá tu contraseña.')).toBeInTheDocument();
+    expect(authApi.login).not.toHaveBeenCalled();
+  });
+});

@@ -5,7 +5,8 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   /** Mensaje de error (borde rojo + aria-invalid, verificado por tests) */
   error?: string;
-  hint?: string;
+  /** Ayuda debajo del campo (texto o, por ejemplo, una lista de requisitos con ✓). Se oculta si hay error. */
+  hint?: ReactNode;
   /** Elemento dentro del campo, a la derecha (por ejemplo, el botón "Mostrar" de una contraseña) */
   endAdornment?: ReactNode;
 }
