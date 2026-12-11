@@ -38,6 +38,7 @@ export function Pagination({ page, total, limit, onPageChange }: PaginationProps
         <Button
           variant="secondary"
           size="sm"
+          className="min-h-11"
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
         >
@@ -76,6 +77,7 @@ export function Pagination({ page, total, limit, onPageChange }: PaginationProps
         <Button
           variant="secondary"
           size="sm"
+          className="min-h-11"
           disabled={page >= pages}
           onClick={() => onPageChange(page + 1)}
         >

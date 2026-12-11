@@ -8,10 +8,10 @@ import type { Currency, Money, Transaction } from '../../types';
  * lo que manda el backend.
  */
 
-/** BUY es "Conversión" en pantalla: así se registran las conversiones entre monedas. */
+/** BUY es "Compra" en pantalla: igual que en Operaciones ("Comprar divisas", "Compra realizada"). */
 const TYPE_LABELS: Record<string, string> = {
   DEPOSIT: 'Depósito',
-  BUY: 'Conversión',
+  BUY: 'Compra',
   WITHDRAWAL: 'Retiro',
 };
 

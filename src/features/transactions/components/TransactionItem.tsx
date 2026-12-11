@@ -63,12 +63,13 @@ function TypeIcon({ type }: { type: string }) {
  * Los anchos tienen que ser los mismos que los de la fila de títulos de TransactionsPage.
  * Celular (es el uso principal): 2 columnas y 3 renglones, cada dato con su lugar y sin que
  * nada se pise:
- *   1) concepto            | monto (con la comisión abajo)
- *   2) fecha               | moneda
- *   3) estado
- * La columna derecha se ajusta al monto y la izquierda toma el resto (`minmax(0,1fr)` deja que
- * el texto largo se achique en vez de empujar a su vecino). Si un monto es muy largo, se parte
- * en dos líneas en lugar de salirse de la tarjeta.
+ *   1) concepto            | estado
+ *   2) monto (y comisión)  | moneda
+ *   3) fecha
+ * El concepto y el monto nunca comparten renglón: así el concepto no se corta ("Co…") aunque
+ * el monto sea largo. La columna derecha se ajusta a su contenido y la izquierda toma el resto
+ * (`minmax(0,1fr)` deja que el texto largo se achique en vez de empujar a su vecino). Si un
+ * monto es muy largo, se parte en dos líneas en lugar de salirse de la tarjeta.
  * El orden del HTML es el de la pantalla ancha; en celular `order-*` lo reacomoda.
  */
 export function TransactionItem({ transaction }: TransactionItemProps) {
@@ -76,7 +77,7 @@ export function TransactionItem({ transaction }: TransactionItemProps) {
 
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 md:grid-cols-[10rem_1fr_7rem_10rem_8rem] md:gap-x-4">
-      <p className="order-3 text-sm text-muted md:order-none md:text-ink">
+      <p className="order-5 col-span-2 text-sm text-muted md:order-none md:col-span-1 md:text-ink">
         {formatDate(transaction.createdAt, { withTime: true })}
       </p>
 
@@ -89,14 +90,14 @@ export function TransactionItem({ transaction }: TransactionItemProps) {
         {transactionCurrencyText(transaction)}
       </p>
 
-      <div className="order-2 min-w-0 text-right md:order-none">
+      <div className="order-3 min-w-0 md:order-none md:text-right">
         <p className={`font-semibold ${AMOUNT_COLOR[transaction.type] ?? 'text-ink'}`}>
           {transactionAmountText(transaction)}
         </p>
         {fee !== null && <p className="text-xs text-muted">Comisión {fee}</p>}
       </div>
 
-      <p className="order-5 col-span-2 justify-self-start md:order-none md:col-span-1 md:justify-self-end">
+      <p className="order-2 justify-self-end md:order-none">
         <span
           className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
             STATUS_STYLE[transaction.status] ?? 'bg-line text-muted'

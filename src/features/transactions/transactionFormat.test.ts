@@ -27,9 +27,9 @@ function makeTransaction(overrides: Partial<Transaction> = {}): Transaction {
 }
 
 describe('transactionTypeLabel', () => {
-  it('traduce los tres tipos del backend (BUY se muestra como Conversión)', () => {
+  it('traduce los tres tipos del backend (BUY se muestra como Compra)', () => {
     expect(transactionTypeLabel('DEPOSIT')).toBe('Depósito');
-    expect(transactionTypeLabel('BUY')).toBe('Conversión');
+    expect(transactionTypeLabel('BUY')).toBe('Compra');
     expect(transactionTypeLabel('WITHDRAWAL')).toBe('Retiro');
   });
 

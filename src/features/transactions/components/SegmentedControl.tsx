@@ -37,7 +37,9 @@ export function SegmentedControl<T extends string>({
       <div
         role="group"
         aria-labelledby={labelId}
-        className="flex w-full gap-1 rounded-lg border border-field bg-card p-1"
+        // flex-wrap: si las opciones no entran en una fila (pantalla de 320 px), bajan a un segundo
+        // renglón en vez de salirse de la tarjeta.
+        className="flex w-full flex-wrap gap-1 rounded-lg border border-field bg-card p-1"
       >
         {options.map((option) => {
           const selected = option.value === value;
@@ -47,7 +49,9 @@ export function SegmentedControl<T extends string>({
               type="button"
               aria-pressed={selected}
               onClick={() => onChange(option.value)}
-              className={`h-10 flex-1 whitespace-nowrap rounded-md px-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
+              // min-h-11 (44 px): alto mínimo cómodo para tocar con el pulgar. flex-auto (y no flex-1)
+              // para que cada botón mida lo que necesita su texto y así pueda envolver bien.
+              className={`min-h-11 flex-auto whitespace-nowrap rounded-md px-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
                 selected ? 'bg-brand-100 font-semibold text-brand-700' : 'text-ink hover:bg-surface'
               }`}
             >
