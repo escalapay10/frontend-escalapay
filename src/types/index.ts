@@ -107,6 +107,32 @@ export interface QuoteResponse {
   expiresAt: string;
 }
 
+/* --- Compra de divisas: POST /api/transactions (contrato de Backend 1) --- */
+
+/** Confirma una cotización vigente. El usuario sale del token: no se envía userId. */
+export interface BuyRequest {
+  quoteId: string;
+  /** UUID generado por el front: UNO por cotización, y se CONSERVA al reintentar la confirmación */
+  idempotencyKey: string;
+}
+
+/** Respuesta 201 (compra nueva) o 200 (misma clave y misma cotización: la compra original) */
+export interface Buy {
+  transactionId: string;
+  type: 'BUY';
+  sourceCurrency: Currency;
+  /** Total descontado de la moneda de origen (incluye la comisión) */
+  sourceAmount: Money;
+  targetCurrency: Currency;
+  /** Importe acreditado en la moneda de destino */
+  targetAmount: Money;
+  feeAmount: Money;
+  /** En esta respuesta la tasa llega como string (en la cotización es number) */
+  exchangeRate: string;
+  status: TransactionStatus;
+  createdAt: string;
+}
+
 /* --- Retiro: POST /api/withdrawals (contrato del backend) --- */
 
 export interface WithdrawalRequest {

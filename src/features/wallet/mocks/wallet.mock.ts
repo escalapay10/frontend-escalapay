@@ -51,6 +51,13 @@ export function mockDebit(token: string, currency: Currency, cents: bigint): boo
   return true;
 }
 
+/** Acredita un importe en el saldo simulado (compra de divisas: moneda de destino). */
+export function mockCredit(token: string, currency: Currency, cents: bigint): void {
+  const amounts = amountsFor(token);
+  const current = toCents(amounts[currency]) ?? 0n;
+  amounts[currency] = fromCents(current + cents);
+}
+
 function buildResponse(amounts: Amounts): WalletBalancesResponse {
   return {
     walletId: 'mock-wallet',

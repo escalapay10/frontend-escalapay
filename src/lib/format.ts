@@ -46,3 +46,14 @@ export function formatRate(rate: number, decimals = 4): string {
     maximumFractionDigits: decimals,
   }).format(rate);
 }
+
+/**
+ * Tasa de una cotización, con hasta 6 cifras significativas: se lee bien tanto
+ * 0,92 (USD→EUR) como 0,000913 (ARS→USD) o 1.087,12 (EUR→ARS).
+ * Acepta number (cotización) o string (respuesta de la compra).
+ */
+export function formatExchangeRate(rate: number | string): string {
+  const value = typeof rate === 'string' ? Number(rate) : rate;
+  if (!Number.isFinite(value)) return '—';
+  return new Intl.NumberFormat('es-AR', { maximumSignificantDigits: 6 }).format(value);
+}

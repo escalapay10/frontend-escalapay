@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatMoney, formatRate } from './format';
+import { formatDate, formatExchangeRate, formatMoney, formatRate } from './format';
 
 describe('formatMoney', () => {
   it('formatea USD con dos decimales y separadores es-AR', () => {
@@ -57,5 +57,21 @@ describe('formatRate', () => {
   it('muestra la tasa con 4 decimales por defecto', () => {
     expect(formatRate(1.23456)).toBe('1,2346');
     expect(formatRate(1.5, 2)).toBe('1,50');
+  });
+});
+
+describe('formatExchangeRate', () => {
+  it('muestra hasta 6 cifras significativas, sin ceros de relleno', () => {
+    expect(formatExchangeRate(0.92)).toBe('0,92');
+    expect(formatExchangeRate(0.000952)).toBe('0,000952');
+    expect(formatExchangeRate(1141.5)).toBe('1.141,5');
+  });
+
+  it('acepta la tasa como string (respuesta de la compra)', () => {
+    expect(formatExchangeRate('0.9')).toBe('0,9');
+  });
+
+  it('un valor que no es número se muestra como "—"', () => {
+    expect(formatExchangeRate('abc')).toBe('—');
   });
 });
