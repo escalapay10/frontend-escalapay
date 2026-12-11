@@ -44,7 +44,9 @@ export function PairCard({ from, to, range, selected, onSelect }: PairCardProps)
       type="button"
       onClick={() => onSelect(from, to)}
       aria-pressed={selected}
-      className={`flex flex-col gap-3 rounded-xl border p-4 text-left shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
+      // min-w-0: la tarjeta es hija de una grilla; sin esto no se puede achicar por debajo de su
+      // contenido y a 320 px se sale de la pantalla.
+      className={`flex min-w-0 flex-col gap-3 rounded-xl border p-4 text-left shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
         selected ? 'border-brand-500 bg-brand-50' : 'border-line bg-card hover:bg-surface'
       }`}
     >
