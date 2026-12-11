@@ -84,4 +84,10 @@ describe('createQuote (backend real)', () => {
     backendResponds(401, { message: 'Token inválido' });
     await expect(createQuote(request)).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
   });
+
+  it('un code que coincide con un nombre heredado de los objetos (toString) se trata como desconocido', async () => {
+    backendResponds(400, { message: 'texto del backend', code: 'toString' });
+    const error = await createQuote(request).catch((e: unknown) => e);
+    expect(error).toMatchObject({ code: 'UNKNOWN', message: QUOTE_ERROR_MESSAGES.UNKNOWN });
+  });
 });

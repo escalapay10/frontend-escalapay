@@ -60,7 +60,7 @@ function mapError(error: unknown, catalog: ErrorCatalog): unknown {
   if (axios.isAxiosError(error)) {
     const response = error.response;
     const code = (response?.data as { code?: unknown } | undefined)?.code;
-    const known = typeof code === 'string' && code in catalog.messages;
+    const known = typeof code === 'string' && Object.hasOwn(catalog.messages, code);
 
     if (response && response.status >= 500 && catalog.trustServerErrorCodes && known) {
       return make(code as OperationErrorCode);
