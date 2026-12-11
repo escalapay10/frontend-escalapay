@@ -1,11 +1,20 @@
+import { Link, useSearchParams } from 'react-router-dom';
 import { ErrorMessage } from '../../../components/ui/ErrorMessage';
 import { useBalances } from '../../wallet/useBalances';
+import { BuyForm } from '../components/BuyForm';
 import { WithdrawalForm } from '../components/WithdrawalForm';
+import { OPERATION_TABS, tabFromParam } from '../operationTabs';
 
-// Operaciones (FE-4, Sprint 2). Por ahora: retiro de dinero. Depósito y compra de divisas se
-// suman cuando el backend cierre sus contratos. Sin padding propio: AppLayout ya lo pone.
+// Operaciones (FE-4, Sprint 2). Sin padding propio: AppLayout ya lo pone.
+//
+// Cada operación tiene su propia dirección (?tab=comprar, ?tab=retirar): al recargar se queda
+// en la misma, el botón "Atrás" del navegador vuelve a la anterior y el dashboard puede llevar
+// directo a cada una. Orden acordado: el recorrido del dinero (entra → se transforma → sale).
+// Depositar se agrega PRIMERO cuando Back cierre su contrato: no se muestran pestañas vacías.
 
 export default function OperationsPage() {
+  const [searchParams] = useSearchParams();
+  const activeTab = tabFromParam(searchParams.get('tab'));
   const { state, reload } = useBalances();
   const balances = state.status === 'success' ? state.data.balances : undefined;
 
@@ -16,13 +25,36 @@ export default function OperationsPage() {
         <p className="text-sm text-muted">Mové tu dinero de forma simple y segura.</p>
       </header>
 
+      {/* Son links (cambian la dirección), por eso nav + aria-current y no role="tab" */}
+      <nav
+        aria-label="Tipo de operación"
+        className="flex gap-1 rounded-xl border border-line bg-card p-1 sm:max-w-md"
+      >
+        {OPERATION_TABS.map((tab) => {
+          const isActive = tab.id === activeTab;
+          return (
+            <Link
+              key={tab.id}
+              to={`?tab=${tab.id}`}
+              aria-current={isActive ? 'page' : undefined}
+              className={`flex min-h-11 flex-1 items-center justify-center rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                isActive ? 'bg-brand-600 text-white' : 'text-muted hover:bg-brand-50 hover:text-ink'
+              }`}
+            >
+              {tab.label}
+            </Link>
+          );
+        })}
+      </nav>
+
       {state.status === 'error' && (
         <ErrorMessage title="No pudimos cargar tus saldos" onRetry={reload}>
           {state.message}
         </ErrorMessage>
       )}
 
-      <WithdrawalForm balances={balances} onRefreshBalances={reload} />
+      {activeTab === 'comprar' && <BuyForm balances={balances} onRefreshBalances={reload} />}
+      {activeTab === 'retirar' && <WithdrawalForm balances={balances} onRefreshBalances={reload} />}
     </div>
   );
 }
