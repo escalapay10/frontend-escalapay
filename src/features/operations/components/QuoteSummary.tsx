@@ -55,7 +55,8 @@ export const QuoteSummary = forwardRef<HTMLHeadingElement, QuoteSummaryProps>(fu
       aria-labelledby="cotizacion-title"
       className="min-w-0 rounded-xl border border-line bg-card p-5 sm:p-6"
     >
-      <div className="flex items-center justify-between gap-3">
+      {/* flex-wrap: con letra grande en 320 px, la etiqueta baja a otra línea en vez de salirse */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h2
           id="cotizacion-title"
           ref={headingRef}
