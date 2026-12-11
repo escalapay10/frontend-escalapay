@@ -9,15 +9,10 @@ import { formatDate, formatMoney } from '../../../lib/format';
 import type { Currency, Money, Withdrawal } from '../../../types';
 import type { BalanceViewModel } from '../../wallet/balances.viewmodel';
 import { parseAmountInput } from '../amount';
+import { CURRENCY_OPTIONS } from '../currencies';
 import { newIdempotencyKey } from '../idempotency';
 import { isOutcomeUnknown, OPERATION_ERROR_MESSAGES, OperationError } from '../operationError';
 import { createWithdrawal } from '../withdrawals.api';
-
-const CURRENCY_OPTIONS: ReadonlyArray<{ code: Currency; name: string }> = [
-  { code: 'USD', name: 'Dólar estadounidense' },
-  { code: 'EUR', name: 'Euro' },
-  { code: 'ARS', name: 'Peso argentino' },
-];
 
 /** Último intento del que no tenemos respuesta: su clave se reutiliza si se reintenta igual. */
 interface PendingAttempt {
@@ -157,11 +152,11 @@ export function WithdrawalForm({ balances, onRefreshBalances }: WithdrawalFormPr
         {done && (
           <div
             role="status"
-            className="rounded-lg border border-success/30 bg-success/10 p-4 text-sm text-success"
+            className="rounded-lg border border-success/30 bg-success/5 p-4 text-sm text-success"
           >
             <p className="font-medium">Retiro realizado</p>
             <p className="mt-1">Retiraste {formatMoney(done.totalDebited, done.currency)}.</p>
-            <p className="mt-1 text-success/90">
+            <p className="mt-1 text-success">
               Operación {done.transactionId.slice(0, 8)} ·{' '}
               {formatDate(done.createdAt, { withTime: true })}
             </p>
