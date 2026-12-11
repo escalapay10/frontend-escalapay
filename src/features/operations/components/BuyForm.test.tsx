@@ -1,5 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Buy, QuoteResponse } from '../../../types';
 import type { BalanceViewModel } from '../../wallet/balances.viewmodel';
@@ -53,7 +54,11 @@ const buyError = (code: keyof typeof BUY_ERROR_MESSAGES) =>
 type User = ReturnType<typeof userEvent.setup>;
 
 function renderForm(onRefreshBalances = vi.fn()) {
-  render(<BuyForm balances={BALANCES} onRefreshBalances={onRefreshBalances} />);
+  render(
+    <MemoryRouter>
+      <BuyForm balances={BALANCES} onRefreshBalances={onRefreshBalances} />
+    </MemoryRouter>,
+  );
   return { onRefreshBalances };
 }
 
@@ -198,7 +203,7 @@ describe('BuyForm · cotizar y confirmar', () => {
     await quote(user);
 
     await user.click(screen.getByRole('button', { name: 'Confirmar compra' }));
-    expect(await screen.findByText(BUY_ERROR_MESSAGES.NETWORK_ERROR)).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(BUY_ERROR_MESSAGES.NETWORK_ERROR);
     expect(onRefreshBalances).toHaveBeenCalledOnce(); // para mostrar el saldo real
 
     await user.click(screen.getByRole('button', { name: 'Reintentar confirmación' }));
@@ -303,5 +308,82 @@ describe('BuyForm · vencimiento', () => {
     expect(within(summary).getByText('Recibís')).toBeInTheDocument();
     // Se puede reintentar: el backend reconoce la clave antes de mirar el vencimiento
     expect(within(summary).getByRole('button', { name: 'Reintentar confirmación' })).toBeEnabled();
+  });
+});
+
+describe('BuyForm · respuesta desconocida (evita el cobro doble)', () => {
+  beforeEach(() => vi.resetAllMocks());
+
+  async function loseResponse(user: User) {
+    vi.mocked(createQuote).mockResolvedValue(QUOTE);
+    renderForm();
+    await quote(user);
+    await user.click(screen.getByRole('button', { name: 'Confirmar compra' }));
+    return screen.findByRole('alert');
+  }
+
+  it('bloquea monto, monedas, ⇅ y cotizar: solo queda "Reintentar confirmación"', async () => {
+    const user = userEvent.setup();
+    vi.mocked(confirmBuy).mockRejectedValueOnce(buyError('NETWORK_ERROR'));
+    const alert = await loseResponse(user);
+
+    expect(alert).toHaveTextContent('No sabemos si la compra se realizó');
+    expect(within(alert).getByRole('link', { name: 'Ver mis movimientos' })).toHaveAttribute(
+      'href',
+      '/transactions',
+    );
+    expect(screen.getByLabelText('Monto que pagás')).toBeDisabled();
+    expect(screen.getByLabelText('Pagás con')).toBeDisabled();
+    expect(screen.getByLabelText('Recibís en')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Invertir monedas' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Actualizar cotización' })).toBeDisabled();
+    expect(
+      screen.getByText('Los datos quedan bloqueados hasta saber si la compra se realizó.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reintentar confirmación' })).toBeEnabled();
+  });
+
+  it('si el reintento confirma la compra, se desbloquea y desaparece el aviso', async () => {
+    const user = userEvent.setup();
+    vi.mocked(confirmBuy)
+      .mockRejectedValueOnce(buyError('NETWORK_ERROR'))
+      .mockResolvedValueOnce(BUY);
+    await loseResponse(user);
+
+    await user.click(screen.getByRole('button', { name: 'Reintentar confirmación' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Compra realizada');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Monto que pagás')).toBeEnabled();
+  });
+
+  it('si el reintento dice que NO se hizo, se desbloquea pero sigue pidiendo revisar los movimientos', async () => {
+    const user = userEvent.setup();
+    vi.mocked(confirmBuy)
+      .mockRejectedValueOnce(buyError('NETWORK_ERROR'))
+      .mockRejectedValueOnce(buyError('QUOTE_EXPIRED'));
+    await loseResponse(user);
+
+    await user.click(screen.getByRole('button', { name: 'Reintentar confirmación' }));
+    const alert = await screen.findByText(/No se realizó la compra/);
+    const box = alert.closest('[role="alert"]') as HTMLElement;
+    expect(box).toHaveTextContent(BUY_ERROR_MESSAGES.QUOTE_EXPIRED);
+    expect(box).toHaveTextContent(
+      'Como antes no tuvimos respuesta, revisá tus movimientos antes de comprar de nuevo.',
+    );
+    expect(within(box).getByRole('link', { name: 'Ver mis movimientos' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Monto que pagás')).toBeEnabled();
+  });
+
+  it('un error definitivo sin respuesta perdida previa no muestra el aviso de movimientos', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createQuote).mockResolvedValue(QUOTE);
+    vi.mocked(confirmBuy).mockRejectedValueOnce(buyError('QUOTE_EXPIRED'));
+    renderForm();
+    await quote(user);
+    await user.click(screen.getByRole('button', { name: 'Confirmar compra' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).not.toHaveTextContent('revisá tus movimientos');
+    expect(within(alert).queryByRole('link')).not.toBeInTheDocument();
   });
 });

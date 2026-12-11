@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { Button } from '../../../components/ui/Button';
 import { ErrorMessage } from '../../../components/ui/ErrorMessage';
 import { Input } from '../../../components/ui/Input';
@@ -90,9 +91,13 @@ export function BuyForm({ balances, onRefreshBalances }: BuyFormProps) {
   const [isQuoting, setIsQuoting] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
   const [outcomeUnknown, setOutcomeUnknown] = useState(false);
-  const [error, setError] = useState<{ title: string; message: string; retry?: () => void } | null>(
-    null,
-  );
+  const [checkMovements, setCheckMovements] = useState(false);
+  const [error, setError] = useState<{
+    title: string;
+    message: string;
+    retry?: () => void;
+    movementsLink?: boolean;
+  } | null>(null);
   const [done, setDone] = useState<Buy | null>(null);
 
   const summaryHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -162,6 +167,7 @@ export function BuyForm({ balances, onRefreshBalances }: BuyFormProps) {
       });
       focusSummary.current = true;
       setOutcomeUnknown(false);
+      setCheckMovements(false);
       // Una clave por cotización: si se toca dos veces "Confirmar" o se reintenta, es la misma
       setActive({ quote, idempotencyKey: newIdempotencyKey(), receivedAt: Date.now() });
     } catch (failure) {
@@ -194,6 +200,7 @@ export function BuyForm({ balances, onRefreshBalances }: BuyFormProps) {
       setDone(buy);
       setActive(null);
       setOutcomeUnknown(false);
+      setCheckMovements(false);
       setAmountText('');
       setAmountTouched(false);
       setSubmitAttempted(false);
@@ -205,13 +212,20 @@ export function BuyForm({ balances, onRefreshBalances }: BuyFormProps) {
         // No sabemos si se compró: se CONSERVAN la cotización y la clave para reintentar sin
         // cobrar dos veces, y se recargan los saldos para mostrar el real.
         setOutcomeUnknown(true);
+        setCheckMovements(true);
         onRefreshBalances();
-        setError({ title: 'No pudimos confirmar la compra', message });
+        setError({ title: 'No sabemos si la compra se realizó', message, movementsLink: true });
       } else {
         // Respuesta definitiva (vencida, usada, sin saldo…): esa cotización ya no sirve
         setActive(null);
         setOutcomeUnknown(false);
-        setError({ title: 'No se realizó la compra', message });
+        setError({
+          title: 'No se realizó la compra',
+          message: checkMovements
+            ? `${message} Como antes no tuvimos respuesta, revisá tus movimientos antes de comprar de nuevo.`
+            : message,
+          movementsLink: checkMovements,
+        });
       }
     } finally {
       setIsConfirming(false);
@@ -236,7 +250,7 @@ export function BuyForm({ balances, onRefreshBalances }: BuyFormProps) {
 
         <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
           {/* Deshabilitado mientras se cotiza o confirma: evita cambiar datos a mitad de camino */}
-          <fieldset disabled={busy} className="min-w-0 space-y-4">
+          <fieldset disabled={busy || outcomeUnknown} className="min-w-0 space-y-4">
             <div className="grid gap-3 sm:grid-cols-[minmax(0,10rem)_1fr]">
               <Select
                 label="Pagás con"
@@ -298,13 +312,15 @@ export function BuyForm({ balances, onRefreshBalances }: BuyFormProps) {
             size="lg"
             variant={active ? 'secondary' : 'primary'}
             loading={isQuoting}
-            disabled={isConfirming}
+            disabled={isConfirming || outcomeUnknown}
             className="w-full"
           >
             {active ? 'Actualizar cotización' : 'Cotizar'}
           </Button>
           <p className="text-center text-xs text-muted">
-            Si cambiás el monto o las monedas, hay que cotizar de nuevo.
+            {outcomeUnknown
+              ? 'Los datos quedan bloqueados hasta saber si la compra se realizó.'
+              : 'Si cambiás el monto o las monedas, hay que cotizar de nuevo.'}
           </p>
         </form>
       </section>
@@ -313,6 +329,14 @@ export function BuyForm({ balances, onRefreshBalances }: BuyFormProps) {
         {error && (
           <ErrorMessage title={error.title} onRetry={error.retry}>
             {error.message}
+            {error.movementsLink && (
+              <>
+                {' '}
+                <Link to="/transactions" className="font-semibold underline">
+                  Ver mis movimientos
+                </Link>
+              </>
+            )}
           </ErrorMessage>
         )}
 

@@ -132,7 +132,7 @@ export const BUY_ERROR_MESSAGES = {
   BALANCE_NOT_FOUND: 'No encontramos tu saldo en esa moneda. Probá de nuevo en unos minutos.',
   UNAUTHORIZED: 'Tu sesión expiró. Iniciá sesión nuevamente.',
   NETWORK_ERROR:
-    'No pudimos confirmar si la compra se realizó. Si volvés a confirmar, no se cobra dos veces.',
+    'Tocá «Reintentar confirmación»: usa la misma operación, así que no se cobra dos veces. Antes de hacer otra compra, revisá tus movimientos.',
   UNKNOWN: 'Ocurrió un error inesperado al confirmar la compra.',
 } satisfies ErrorCatalog['messages'];
 
