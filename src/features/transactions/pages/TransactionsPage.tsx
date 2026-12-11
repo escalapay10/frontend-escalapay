@@ -9,7 +9,6 @@ import {
   hasActiveFilters,
   isRangeInvalid,
   toTransactionsQuery,
-  totalPages,
 } from '../transactionFilters';
 import type { TransactionFilterValues } from '../transactionFilters';
 import { useTransactions } from '../useTransactions';
@@ -76,16 +75,32 @@ export default function TransactionsPage() {
               <p className="text-sm text-muted">
                 {state.data.total} {state.data.total === 1 ? 'movimiento' : 'movimientos'}
               </p>
-              <ul className="space-y-3">
-                {state.data.items.map((transaction) => (
-                  <TransactionItem key={transaction.id} transaction={transaction} />
-                ))}
-              </ul>
-              <Pagination
-                page={page}
-                totalPages={totalPages(state.data.total, state.data.limit)}
-                onPageChange={setPage}
-              />
+              <div className="overflow-hidden rounded-xl border border-line bg-card">
+                {/* Títulos de columnas: solo en pantalla ancha (en celular cada fila es una tarjeta).
+                    Son decorativos (aria-hidden): cada fila ya dice qué es cada dato con texto.
+                    Los anchos tienen que ser los mismos que los de TransactionItem. */}
+                <div
+                  aria-hidden="true"
+                  className="hidden border-b border-line bg-surface px-4 py-2 text-sm font-medium text-muted md:grid md:grid-cols-[10rem_1fr_7rem_10rem_8rem] md:gap-x-4"
+                >
+                  <span>Fecha</span>
+                  <span>Concepto</span>
+                  <span>Moneda</span>
+                  <span className="text-right">Monto</span>
+                  <span className="text-right">Estado</span>
+                </div>
+                <ul className="divide-y divide-line">
+                  {state.data.items.map((transaction) => (
+                    <TransactionItem key={transaction.id} transaction={transaction} />
+                  ))}
+                </ul>
+                <Pagination
+                  page={page}
+                  total={state.data.total}
+                  limit={state.data.limit}
+                  onPageChange={setPage}
+                />
+              </div>
             </>
           )}
         </section>
