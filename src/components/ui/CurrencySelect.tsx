@@ -36,7 +36,9 @@ export function CurrencySelect({ label, value, onChange }: CurrencySelectProps) 
           id={id}
           value={value}
           onChange={(e) => onChange(e.target.value as Currency)}
-          className="h-10 w-full rounded-lg border border-line bg-card pl-12 pr-3 text-sm text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+          // Mismo alto (h-12), borde (border-field) y letra (text-base, 16 px) que Select. Con menos de
+          // 16 px, Safari en iPhone hace zoom solo al tocar el campo.
+          className="h-12 w-full rounded-lg border border-field bg-card pl-12 pr-3 text-base text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
         >
           {OPTIONS.map(({ code, label: optionLabel }) => (
             <option key={code} value={code}>

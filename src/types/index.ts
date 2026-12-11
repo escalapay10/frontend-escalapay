@@ -8,14 +8,14 @@
 
 export type Currency = 'USD' | 'EUR' | 'ARS';
 
-/** BUY = compra, SELL = venta, EXCHANGE = intercambio entre balances */
-export type OperationType = 'BUY' | 'SELL' | 'EXCHANGE';
-
 /**
- * DEPOSIT = ingreso de dinero a la billetera (contrato de depósito PENDIENTE del backend).
+ * Tipos de movimiento (confirmados por el backend, coinciden con su base de datos):
+ * DEPOSIT = ingreso de dinero a la billetera.
+ * BUY = compra; las conversiones entre monedas también se registran como BUY
+ *       (en pantalla se muestran como "Conversión").
  * WITHDRAWAL = retiro de dinero (contrato de POST /api/withdrawals).
  */
-export type TransactionType = OperationType | 'DEPOSIT' | 'WITHDRAWAL';
+export type TransactionType = 'DEPOSIT' | 'BUY' | 'WITHDRAWAL';
 
 export type TransactionStatus = 'PENDING' | 'COMPLETED' | 'FAILED';
 
@@ -164,29 +164,53 @@ export interface Rate {
   respondedAt: string;
 }
 
+/**
+ * Un movimiento tal como lo devuelve GET /api/transactions (contrato confirmado por el backend).
+ * Hoy el backend solo envía status COMPLETED, pero el front tolera los demás valores.
+ * Los campos null dependen del tipo:
+ * - DEPOSIT: sourceCurrency y sourceAmount llegan null.
+ * - WITHDRAWAL: targetCurrency y targetAmount llegan null.
+ * - exchangeRate y provider llegan null cuando no hubo cotización.
+ * feeAmount siempre tiene valor (0 cuando no aplica).
+ */
 export interface Transaction {
   id: string;
   type: TransactionType;
   status: TransactionStatus;
-  fromCurrency: Currency;
-  fromAmount: Money;
-  toCurrency: Currency;
-  toAmount: Money;
-  rate: number | null;
-  provider: string | null;
   createdAt: string;
+  sourceCurrency: Currency | null;
+  sourceAmount: Money | null;
+  targetCurrency: Currency | null;
+  targetAmount: Money | null;
+  feeAmount: Money;
+  exchangeRate: number | null;
+  provider: string | null;
 }
 
 /**
- * Paginación: PENDIENTE de definir con el backend (page/limit vs cursor).
- * Cambiar este tipo impacta en FE-5 (Pagination.tsx).
+ * Filtros de GET /api/transactions (contrato confirmado por el backend). Todos opcionales.
+ * - currency: busca en la moneda de origen O en la de destino.
+ * - from / to: "YYYY-MM-DD" (UTC); `to` incluye el día completo.
+ * - page: desde 1 (por defecto 1). limit: por defecto 20, máximo 100.
+ */
+export interface TransactionsQuery {
+  type?: TransactionType;
+  currency?: Currency;
+  from?: string;
+  to?: string;
+  page?: number;
+  limit?: number;
+}
+
+/**
+ * Respuesta paginada (page/limit, confirmado por el backend). El backend NO envía
+ * la cantidad de páginas: se calcula en el front con Math.ceil(total / limit).
  */
 export interface Paginated<T> {
   items: T[];
   page: number;
   limit: number;
   total: number;
-  totalPages: number;
 }
 
 /** Formato de error esperado del backend (confirmar en el contrato de API) */
