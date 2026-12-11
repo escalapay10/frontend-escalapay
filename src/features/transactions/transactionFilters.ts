@@ -55,3 +55,45 @@ export function toTransactionsQuery(
 export function totalPages(total: number, limit: number): number {
   return Math.max(1, Math.ceil(total / limit));
 }
+
+/** Un casillero de la fila de números: una página, o un "…" que reemplaza varias. */
+export type PageItem = number | 'gap';
+
+/**
+ * Qué números de página dibujar. Siempre: la primera, la última, la actual y sus dos vecinas.
+ * Entre dos números salteados va un "…" (`'gap'`); si falta uno solo, se muestra ese número
+ * (un "…" que esconde una única página no ahorra nada).
+ *   pageNumbers(1, 3)   → [1, 2, 3]
+ *   pageNumbers(1, 100) → [1, 2, 'gap', 100]
+ *   pageNumbers(5, 100) → [1, 'gap', 4, 5, 6, 'gap', 100]
+ */
+export function pageNumbers(page: number, total: number): PageItem[] {
+  const wanted = [1, page - 1, page, page + 1, total]
+    .filter((n) => n >= 1 && n <= total)
+    // sin repetidos (con page = 1, el "1" aparece dos veces) y después se ordena
+    .filter((n, index, all) => all.indexOf(n) === index)
+    .sort((a, b) => a - b);
+
+  const items: PageItem[] = [];
+  wanted.forEach((n, index) => {
+    const previous = wanted[index - 1];
+    if (previous !== undefined) {
+      if (n - previous === 2) items.push(previous + 1);
+      else if (n - previous > 2) items.push('gap');
+    }
+    items.push(n);
+  });
+  return items;
+}
+
+/**
+ * El "Mostrando 11-20 de 25 resultados": del primer al último movimiento de la página actual.
+ * La última página puede estar incompleta (por eso el Math.min con el total).
+ */
+export function resultsRange(
+  page: number,
+  limit: number,
+  total: number,
+): { from: number; to: number } {
+  return { from: (page - 1) * limit + 1, to: Math.min(page * limit, total) };
+}
