@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Transaction } from '../../types';
 import {
   transactionAmountText,
+  transactionCurrencyText,
   transactionFeeText,
   transactionStatusLabel,
   transactionTypeLabel,
@@ -99,6 +100,73 @@ describe('transactionAmountText', () => {
   it('un tipo desconocido muestra un guion', () => {
     const unknown = makeTransaction({ type: 'ALGO_NUEVO' as unknown as Transaction['type'] });
     expect(transactionAmountText(unknown)).toBe('—');
+  });
+
+  it('el monto es solo el número: la moneda va en su propia columna', () => {
+    const deposit = makeTransaction({
+      type: 'DEPOSIT',
+      sourceCurrency: null,
+      sourceAmount: null,
+      targetCurrency: 'USD',
+      targetAmount: '1000.00',
+    });
+    const withdrawal = makeTransaction({
+      type: 'WITHDRAWAL',
+      targetCurrency: null,
+      targetAmount: null,
+      sourceAmount: '50.00',
+    });
+
+    expect(transactionAmountText(deposit)).toBe('+ 1.000,00');
+    expect(transactionAmountText(withdrawal)).toBe('- 50,00');
+    expect(transactionAmountText(makeTransaction())).toBe('100,00 → 126.249,75');
+    // ningún monto trae símbolo ni código de moneda
+    for (const text of [
+      transactionAmountText(deposit),
+      transactionAmountText(withdrawal),
+      transactionAmountText(makeTransaction()),
+    ]) {
+      expect(text).not.toMatch(/USD|US\$|ARS|EUR|\$|€/);
+    }
+  });
+});
+
+describe('transactionCurrencyText', () => {
+  it('depósito: la moneda de destino (lo que entra)', () => {
+    const deposit = makeTransaction({
+      type: 'DEPOSIT',
+      sourceCurrency: null,
+      sourceAmount: null,
+      targetCurrency: 'EUR',
+      targetAmount: '200.00',
+    });
+    expect(transactionCurrencyText(deposit)).toBe('EUR');
+  });
+
+  it('retiro: la moneda de origen (lo que sale), aunque el destino venga null', () => {
+    const withdrawal = makeTransaction({
+      type: 'WITHDRAWAL',
+      sourceCurrency: 'ARS',
+      targetCurrency: null,
+      targetAmount: null,
+    });
+    expect(transactionCurrencyText(withdrawal)).toBe('ARS');
+  });
+
+  it('conversión: origen y destino separados por una flecha', () => {
+    expect(transactionCurrencyText(makeTransaction())).toBe('USD → ARS');
+  });
+
+  it('si falta la moneda que el tipo necesita, muestra un guion y nunca "null"', () => {
+    const withdrawal = makeTransaction({ type: 'WITHDRAWAL', sourceCurrency: null });
+    expect(transactionCurrencyText(withdrawal)).toBe('—');
+    expect(transactionCurrencyText(makeTransaction({ sourceCurrency: null }))).toBe('— → ARS');
+    expect(transactionCurrencyText(withdrawal)).not.toContain('null');
+  });
+
+  it('un tipo desconocido muestra un guion', () => {
+    const unknown = makeTransaction({ type: 'ALGO_NUEVO' as unknown as Transaction['type'] });
+    expect(transactionCurrencyText(unknown)).toBe('—');
   });
 });
 

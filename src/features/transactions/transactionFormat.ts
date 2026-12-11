@@ -1,4 +1,4 @@
-import { formatMoney } from '../../lib/format';
+import { formatAmount, formatMoney } from '../../lib/format';
 import { toCents } from '../../lib/money';
 import type { Currency, Money, Transaction } from '../../types';
 
@@ -31,20 +31,25 @@ export function transactionStatusLabel(status: string): string {
 }
 
 /** Un monto null (no aplica a ese tipo de movimiento) se muestra como "—", nunca como "null". */
-function money(amount: Money | null, currency: Currency | null): string {
-  if (amount === null || currency === null) return '—';
-  return formatMoney(amount, currency);
+function amountOnly(amount: Money | null): string {
+  return amount === null ? '—' : formatAmount(amount);
+}
+
+/** Una moneda null (no aplica a ese tipo de movimiento) también se muestra como "—". */
+function currencyOnly(currency: Currency | null): string {
+  return currency ?? '—';
 }
 
 /**
- * Importe principal según el tipo:
- * - DEPOSIT: entra plata → "+ US$ 1.000,00" (solo tiene destino).
- * - WITHDRAWAL: sale plata → "- US$ 50,00" (solo tiene origen).
- * - BUY (conversión): "US$ 100,00 → ARS 126.249,75" (origen y destino).
+ * Importe principal según el tipo, SOLO el número (la moneda va en su propia columna,
+ * ver transactionCurrencyText):
+ * - DEPOSIT: entra plata → "+ 1.000,00" (solo tiene destino).
+ * - WITHDRAWAL: sale plata → "- 50,00" (solo tiene origen).
+ * - BUY (conversión): "100,00 → 126.249,75" (origen y destino).
  */
 export function transactionAmountText(transaction: Transaction): string {
-  const source = money(transaction.sourceAmount, transaction.sourceCurrency);
-  const target = money(transaction.targetAmount, transaction.targetCurrency);
+  const source = amountOnly(transaction.sourceAmount);
+  const target = amountOnly(transaction.targetAmount);
 
   switch (transaction.type) {
     case 'DEPOSIT':
@@ -53,6 +58,25 @@ export function transactionAmountText(transaction: Transaction): string {
       return `- ${source}`;
     case 'BUY':
       return `${source} → ${target}`;
+    default:
+      return '—';
+  }
+}
+
+/**
+ * Moneda del importe principal, en el mismo orden que transactionAmountText:
+ * - DEPOSIT: la de destino ("USD").
+ * - WITHDRAWAL: la de origen ("USD").
+ * - BUY (conversión): origen y destino ("USD → ARS").
+ */
+export function transactionCurrencyText(transaction: Transaction): string {
+  switch (transaction.type) {
+    case 'DEPOSIT':
+      return currencyOnly(transaction.targetCurrency);
+    case 'WITHDRAWAL':
+      return currencyOnly(transaction.sourceCurrency);
+    case 'BUY':
+      return `${currencyOnly(transaction.sourceCurrency)} → ${currencyOnly(transaction.targetCurrency)}`;
     default:
       return '—';
   }
