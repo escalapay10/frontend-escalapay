@@ -19,10 +19,18 @@ import { findMockQuote } from './quotes.mock';
  * Para probar a mano la respuesta perdida: cotizar exactamente 13,13. La compra se registra
  * pero la respuesta "no llega" (NETWORK_ERROR); al reintentar, el front usa la misma clave y
  * no se cobra dos veces.
+ *
+ * Para probar el pedido perdido: cotizar exactamente 14,14. El primer "Confirmar" no llega al
+ * backend (NETWORK_ERROR, no se registra nada). Si se reintenta antes de que venza, la compra
+ * se hace; si se espera a que venza (60 s), responde QUOTE_EXPIRED: así se ve en pantalla el
+ * caso "no se realizó la compra" después de una respuesta desconocida.
  */
 
 const LATENCY_MS = 600;
 const LOST_RESPONSE_CENTS = 1313n;
+/** Con 14,14 el PRIMER pedido de cada cotización se pierde antes de llegar al backend. */
+const LOST_REQUEST_CENTS = 1414n;
+const lostRequests = new Set<string>();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Compras ya procesadas, por usuario y clave de idempotencia. */
@@ -31,6 +39,7 @@ const processed = new Map<string, { quoteId: string; buy: Buy }>();
 /** Reinicia las compras simuladas (para los tests). */
 export function resetMockBuys(): void {
   processed.clear();
+  lostRequests.clear();
 }
 
 function wait(ms: number): Promise<void> {
@@ -56,6 +65,11 @@ export async function mockConfirmBuy(
 
   const stored = findMockQuote(quoteId);
   if (!stored || stored.token !== token) fail('QUOTE_NOT_FOUND');
+
+  if (toCents(stored.quote.sourceAmount) === LOST_REQUEST_CENTS && !lostRequests.has(quoteId)) {
+    lostRequests.add(quoteId);
+    fail('NETWORK_ERROR');
+  }
 
   const dedupeKey = `${token}:${idempotencyKey}`;
   const previous = processed.get(dedupeKey);

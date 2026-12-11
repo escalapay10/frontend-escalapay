@@ -108,4 +108,25 @@ describe('mockConfirmBuy', () => {
       mockConfirmBuy(DEMO, { quoteId: q.quoteId, idempotencyKey: 'abc' }, fast),
     ).rejects.toMatchObject({ code: 'INVALID_IDEMPOTENCY_KEY' });
   });
+
+  it('con 14,14 el primer pedido se pierde sin registrar nada; el reintento a tiempo compra una sola vez', async () => {
+    const q = await quote('14.14');
+    await expect(
+      mockConfirmBuy(DEMO, { quoteId: q.quoteId, idempotencyKey: KEY }, fast),
+    ).rejects.toMatchObject({ code: 'NETWORK_ERROR' });
+    expect(await balancesOf(DEMO)).toMatchObject({ USD: '1000.00' });
+
+    await mockConfirmBuy(DEMO, { quoteId: q.quoteId, idempotencyKey: KEY }, fast);
+    expect(await balancesOf(DEMO)).toMatchObject({ USD: '985.86' });
+  });
+
+  it('con 14,14, si se reintenta después del vencimiento responde QUOTE_EXPIRED y no cobra', async () => {
+    const q = await quote('14.14');
+    await mockConfirmBuy(DEMO, { quoteId: q.quoteId, idempotencyKey: KEY }, fast).catch(() => null);
+    const later = () => new Date(Date.now() + 61_000);
+    await expect(
+      mockConfirmBuy(DEMO, { quoteId: q.quoteId, idempotencyKey: KEY }, { ...fast, now: later }),
+    ).rejects.toMatchObject({ code: 'QUOTE_EXPIRED' });
+    expect(await balancesOf(DEMO)).toMatchObject({ USD: '1000.00' });
+  });
 });
