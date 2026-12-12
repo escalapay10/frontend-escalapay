@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { Button } from '../../../components/ui/Button';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { ErrorMessage } from '../../../components/ui/ErrorMessage';
@@ -38,7 +39,15 @@ export function WithdrawalForm({ balances, onRefreshBalances }: WithdrawalFormPr
   const [amountError, setAmountError] = useState<string>();
   const [toConfirm, setToConfirm] = useState<Money | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [error, setError] = useState<{
+    title: string;
+    message: string;
+    movementsLink?: boolean;
+  } | null>(null);
+  /** No sabemos si el último retiro se hizo: se bloquean los datos y solo se puede reintentar */
+  const [outcomeUnknown, setOutcomeUnknown] = useState(false);
+  /** Hubo una respuesta perdida: aunque después llegue un "no", se pide revisar los movimientos */
+  const [checkMovements, setCheckMovements] = useState(false);
   const [done, setDone] = useState<Withdrawal | null>(null);
   const pendingAttempt = useRef<PendingAttempt | null>(null);
 
@@ -50,8 +59,14 @@ export function WithdrawalForm({ balances, onRefreshBalances }: WithdrawalFormPr
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isSubmitting) return;
+    // Con la respuesta perdida, el botón reintenta el MISMO retiro (misma clave): no se
+    // vuelve a abrir la confirmación porque ya se confirmó y los datos no pueden cambiar
+    if (outcomeUnknown && pendingAttempt.current) {
+      void send(pendingAttempt.current.amount);
+      return;
+    }
     setDone(null);
-    setErrorMessage(null);
+    setError(null);
 
     const result = parseAmountInput(amountText);
     if (!result.ok) {
@@ -62,11 +77,16 @@ export function WithdrawalForm({ balances, onRefreshBalances }: WithdrawalFormPr
     setToConfirm(result.amount); // abre la confirmación: con dinero siempre se confirma
   }
 
-  async function handleConfirm() {
+  function handleConfirm() {
     if (!toConfirm) return;
     const amount = toConfirm;
     setToConfirm(null);
+    void send(amount);
+  }
+
+  async function send(amount: Money) {
     setIsSubmitting(true);
+    setError(null);
 
     // Misma solicitud que un intento sin respuesta: se conserva la clave. Cualquier cambio de
     // moneda o monto es un retiro nuevo: clave nueva (si no, el backend respondería 409).
@@ -80,20 +100,34 @@ export function WithdrawalForm({ balances, onRefreshBalances }: WithdrawalFormPr
     try {
       const withdrawal = await createWithdrawal({ currency, amount, idempotencyKey: key });
       pendingAttempt.current = null;
+      setOutcomeUnknown(false);
+      setCheckMovements(false);
       setDone(withdrawal);
       setAmountText('');
       onRefreshBalances();
-    } catch (error) {
-      if (isOutcomeUnknown(error)) {
-        // No sabemos si se ejecutó: se conserva la clave (para reintentar sin duplicar) y se
-        // vuelven a pedir los saldos para no mostrar uno desactualizado.
+    } catch (failure) {
+      const message =
+        failure instanceof OperationError ? failure.message : OPERATION_ERROR_MESSAGES.UNKNOWN;
+      if (isOutcomeUnknown(failure)) {
+        // No sabemos si se ejecutó: se conserva la clave (para reintentar sin duplicar), se
+        // bloquean los datos y se vuelven a pedir los saldos para mostrar el real.
+        setOutcomeUnknown(true);
+        setCheckMovements(true);
         onRefreshBalances();
+        setError({ title: 'No sabemos si el retiro se realizó', message, movementsLink: true });
       } else {
         pendingAttempt.current = null; // respuesta definitiva: el próximo intento usa clave nueva
+        setOutcomeUnknown(false);
+        setError(
+          checkMovements
+            ? {
+                title: 'No se realizó el retiro',
+                message: `${message} Como antes no tuvimos respuesta, revisá tus movimientos antes de retirar de nuevo.`,
+                movementsLink: true,
+              }
+            : { title: 'No pudimos realizar el retiro', message },
+        );
       }
-      setErrorMessage(
-        error instanceof OperationError ? error.message : OPERATION_ERROR_MESSAGES.UNKNOWN,
-      );
     } finally {
       setIsSubmitting(false);
     }
@@ -113,14 +147,14 @@ export function WithdrawalForm({ balances, onRefreshBalances }: WithdrawalFormPr
 
       <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4 sm:max-w-md">
         {/* Un fieldset deshabilitado bloquea todos los campos mientras se envía (evita doble envío) */}
-        <fieldset disabled={isSubmitting} className="min-w-0 space-y-4">
+        <fieldset disabled={isSubmitting || outcomeUnknown} className="min-w-0 space-y-4">
           <Select
             label="Moneda"
             value={currency}
             onChange={(event) => {
               setCurrency(event.target.value as Currency);
               setDone(null);
-              setErrorMessage(null);
+              setError(null);
             }}
             hint={availableHint}
           >
@@ -145,8 +179,18 @@ export function WithdrawalForm({ balances, onRefreshBalances }: WithdrawalFormPr
           />
         </fieldset>
 
-        {errorMessage && (
-          <ErrorMessage title="No pudimos realizar el retiro">{errorMessage}</ErrorMessage>
+        {error && (
+          <ErrorMessage title={error.title}>
+            {error.message}
+            {error.movementsLink && (
+              <>
+                {' '}
+                <Link to="/transactions" className="font-semibold underline">
+                  Ver mis movimientos
+                </Link>
+              </>
+            )}
+          </ErrorMessage>
         )}
 
         {done && (
@@ -164,8 +208,13 @@ export function WithdrawalForm({ balances, onRefreshBalances }: WithdrawalFormPr
         )}
 
         <Button type="submit" size="lg" loading={isSubmitting} className="w-full sm:w-auto">
-          Retirar
+          {outcomeUnknown ? 'Reintentar retiro' : 'Retirar'}
         </Button>
+        {outcomeUnknown && (
+          <p className="text-xs text-muted">
+            Los datos quedan bloqueados hasta saber si el retiro se realizó.
+          </p>
+        )}
       </form>
 
       <ConfirmDialog

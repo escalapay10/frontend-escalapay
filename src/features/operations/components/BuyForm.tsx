@@ -184,7 +184,9 @@ export function BuyForm({ balances, onRefreshBalances }: BuyFormProps) {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isQuoting || isConfirming) return;
+    // outcomeUnknown: hoy el fieldset y el botón ya lo impiden, pero la función se protege sola
+    // por si mañana cambia la pantalla (no se puede cotizar otra compra sin saber si la anterior se hizo)
+    if (isQuoting || isConfirming || outcomeUnknown) return;
     void requestQuote();
   }
 

@@ -85,7 +85,7 @@ export const OPERATION_ERROR_MESSAGES = {
     'Esta solicitud ya se había enviado con otros datos. Volvé a intentar el retiro.',
   UNAUTHORIZED: 'Tu sesión expiró. Iniciá sesión nuevamente.',
   NETWORK_ERROR:
-    'No pudimos confirmar si el retiro se realizó. Si volvés a intentar con los mismos datos, no se descuenta dos veces. Si vas a cambiar el monto, revisá primero tu saldo.',
+    'Tocá «Reintentar retiro»: usa la misma operación, así que no se descuenta dos veces. Antes de hacer otro retiro, revisá tus movimientos.',
   UNKNOWN: 'Ocurrió un error inesperado al realizar el retiro.',
 } satisfies ErrorCatalog['messages'];
 

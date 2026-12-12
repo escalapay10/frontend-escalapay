@@ -126,6 +126,23 @@ Con `VITE_USE_MOCKS=true` el usuario demo (`demo@escalapay.com`) tiene USD 1000.
 
 Los montos viajan como **string** en la API para no perder precisión con los `NUMERIC` de PostgreSQL. En el front no se hacen cuentas con `Number` sobre dinero: solo se convierte para mostrar con `formatMoney` (`src/lib/format.ts`).
 
+## Operaciones con dinero: respuestas perdidas
+
+Compra y retiro mandan una **clave de idempotencia** (UUID). Si se reintenta la misma operación con la misma clave, el backend devuelve la operación original y **no cobra dos veces**.
+
+Cuando no llega la respuesta (sin conexión o error 5xx), el front no sabe si la operación se hizo. En ese caso:
+
+- Se **bloquean** los datos (monto y monedas) y solo queda **Reintentar** con la misma clave.
+- Se vuelven a pedir los saldos y un aviso pide **revisar los movimientos** antes de hacer otra operación, con un link a Movimientos.
+- Si el reintento confirma la operación, se muestra el éxito. Si el backend responde que no se hizo, se desbloquea, pero el aviso de revisar los movimientos sigue visible.
+
+**Limitación conocida:** la clave y el bloqueo viven en la memoria de la pantalla. Si la persona sale en ese estado (cambia de pestaña entre Comprar y Retirar, recarga o vuelve atrás), el formulario vuelve limpio, sin aviso. Una operación nueva usa otra clave, así que lo que evita el cobro doble en ese caso es revisar los movimientos, que es lo que indica el aviso. Para cubrirlo, la operación pendiente tendría que guardarse fuera de la pantalla (por ejemplo, en `sessionStorage`).
+
+Con `VITE_USE_MOCKS=true` se puede probar con montos especiales:
+
+- `13,13` (compra y retiro): la operación se hace pero la respuesta se pierde. Al reintentar se confirma y se descuenta una sola vez.
+- `14,14` (compra): el pedido se pierde antes de llegar. Si se reintenta antes de que venza la cotización, se compra una vez; si se reintenta después del minuto, responde que venció.
+
 ## Despliegue en Vercel
 
 1. Importar el repositorio en Vercel (framework: Vite).

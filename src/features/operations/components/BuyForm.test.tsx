@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -340,6 +340,18 @@ describe('BuyForm · respuesta desconocida (evita el cobro doble)', () => {
     expect(
       screen.getByText('Los datos quedan bloqueados hasta saber si la compra se realizó.'),
     ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reintentar confirmación' })).toBeEnabled();
+  });
+
+  it('aunque se envíe el formulario por otro camino, no cotiza mientras no se sabe si la compra se hizo', async () => {
+    const user = userEvent.setup();
+    vi.mocked(confirmBuy).mockRejectedValueOnce(buyError('NETWORK_ERROR'));
+    await loseResponse(user);
+    expect(createQuote).toHaveBeenCalledOnce();
+
+    // Envía el formulario directo, salteando el botón deshabilitado
+    fireEvent.submit(screen.getByLabelText('Monto que pagás').closest('form') as HTMLFormElement);
+    expect(createQuote).toHaveBeenCalledOnce();
     expect(screen.getByRole('button', { name: 'Reintentar confirmación' })).toBeEnabled();
   });
 
