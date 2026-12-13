@@ -28,7 +28,9 @@ export default function OperationsPage() {
       {/* Son links (cambian la dirección), por eso nav + aria-current y no role="tab" */}
       <nav
         aria-label="Tipo de operación"
-        className="flex gap-1 rounded-xl border border-line bg-card p-1 sm:max-w-md"
+        // Grilla que se acomoda: las 3 pestañas en una fila; con letra grande pasan a otra fila en
+        // vez de salirse de la pantalla
+        className="grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-1 rounded-xl border border-line bg-card p-1 sm:max-w-md"
       >
         {OPERATION_TABS.map((tab) => {
           const isActive = tab.id === activeTab;
@@ -37,7 +39,7 @@ export default function OperationsPage() {
               key={tab.id}
               to={`?tab=${tab.id}`}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex min-h-11 flex-1 items-center justify-center rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+              className={`flex min-h-11 items-center justify-center rounded-lg px-2 text-center text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
                 isActive ? 'bg-brand-600 text-white' : 'text-muted hover:bg-brand-50 hover:text-ink'
               }`}
             >
