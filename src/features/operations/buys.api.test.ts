@@ -35,7 +35,7 @@ describe('confirmBuy (backend real)', () => {
     setUnauthorizedHandler(null);
   });
 
-  it('hace POST /transactions con el token y solo { quoteId, idempotencyKey }', async () => {
+  it('hace POST /transactions con el token y { type: "BUY", quoteId, idempotencyKey }', async () => {
     setToken('JWT');
     let seen: SeenRequest = {};
     backendResponds(201, backendBuy, (s) => (seen = s));
@@ -45,7 +45,8 @@ describe('confirmBuy (backend real)', () => {
       method: 'post',
       url: '/transactions',
       auth: 'Bearer JWT',
-      body: request,
+      // Sin type, el backend real responde 400 VALIDATION_ERROR (prueba contra Railway)
+      body: { type: 'BUY', ...request },
     });
   });
 
