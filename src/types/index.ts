@@ -155,6 +155,46 @@ export interface Withdrawal {
   createdAt: string;
 }
 
+/* --- Depósito: POST /api/deposits (contrato de Back, confirmado por Mariana) --- */
+
+export interface DepositRequest {
+  currency: Currency;
+  /** Punto decimal, máx. 2 decimales y hasta 16 dígitos enteros, sin separador de miles */
+  amount: Money;
+  /** UUID generado por el front; se CONSERVA al reintentar la misma solicitud */
+  idempotencyKey: string;
+}
+
+/**
+ * Respuesta de POST /api/deposits tal como la manda el backend: la transacción viene anidada y
+ * en snake_case. 201 (nuevo) trae `balance`; 200 (reintento con la misma clave) trae
+ * `replayed: true` y NO trae `balance`.
+ */
+export interface DepositResponse {
+  transaction: {
+    id: string;
+    type: 'DEPOSIT';
+    status: TransactionStatus;
+    target_currency: Currency;
+    target_amount: Money;
+    fee_amount: Money;
+    created_at: string;
+  };
+  balance?: Money;
+  replayed: boolean;
+}
+
+/** Depósito ya normalizado para la UI (camelCase, como el resto de las operaciones). */
+export interface Deposit {
+  transactionId: string;
+  currency: Currency;
+  amount: Money;
+  status: TransactionStatus;
+  createdAt: string;
+  /** true si fue un reintento con la misma clave: el backend devolvió el depósito original */
+  replayed: boolean;
+}
+
 /** Punto del historial de tasas (job horario, ya en el Sprint 1 según la planilla) */
 export interface Rate {
   from: Currency;
