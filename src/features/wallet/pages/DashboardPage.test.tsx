@@ -33,9 +33,11 @@ function showState(
   state: BalancesState,
   rateState: RateState = rateOk,
   otherRates: RateState = rateOk,
+  // null: el backend no mandó nombre (un undefined acá tomaría el valor por defecto)
+  name: string | null = 'Matías García',
 ) {
   vi.mocked(useAuth).mockReturnValue({
-    user: { id: 'u1', email: 'matias@escalapay.com', name: 'Matías García' },
+    user: { id: 'u1', email: 'matias@escalapay.com', name: name as string },
   } as ReturnType<typeof useAuth>);
   vi.mocked(useBalances).mockReturnValue({ state, reload });
   vi.mocked(useRate).mockImplementation((from, to) => ({
@@ -71,6 +73,14 @@ describe('DashboardPage', () => {
   it('saluda al usuario por su primer nombre', () => {
     showState({ status: 'success', data: view('1000.00') });
     expect(screen.getByRole('heading', { name: '¡Hola, Matías!' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['sin nombre', null],
+    ['con nombre vacío', '   '],
+  ])('%s, saluda sin nombre en vez de romperse', (_, name) => {
+    showState({ status: 'success', data: view('1000.00') }, rateOk, rateOk, name);
+    expect(screen.getByRole('heading', { name: '¡Hola!' })).toBeInTheDocument();
   });
 
   it('mientras carga muestra un indicador accesible y ninguna tarjeta de saldo', () => {

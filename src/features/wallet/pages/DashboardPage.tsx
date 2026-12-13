@@ -22,7 +22,8 @@ export default function DashboardPage() {
   const { state: eurArsState } = useRate('EUR', 'ARS'); // solo para el total
   const { state: usdEurState, reload: reloadUsdEur } = useRate('USD', 'EUR');
 
-  const firstName = user?.name.trim().split(/\s+/)[0];
+  // Si el backend mandara un usuario sin nombre, se saluda sin nombre en vez de romperse
+  const firstName = user?.name?.trim().split(/\s+/)[0] || undefined;
 
   // Total estimado en ARS, USD y EUR: necesita los saldos y las tasas USD→ARS y EUR→ARS.
   const totalLoading =
