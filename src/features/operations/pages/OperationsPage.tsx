@@ -2,15 +2,15 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ErrorMessage } from '../../../components/ui/ErrorMessage';
 import { useBalances } from '../../wallet/useBalances';
 import { BuyForm } from '../components/BuyForm';
+import { DepositForm } from '../components/DepositForm';
 import { WithdrawalForm } from '../components/WithdrawalForm';
 import { OPERATION_TABS, tabFromParam } from '../operationTabs';
 
 // Operaciones (FE-4, Sprint 2). Sin padding propio: AppLayout ya lo pone.
 //
-// Cada operación tiene su propia dirección (?tab=comprar, ?tab=retirar): al recargar se queda
+// Cada operación tiene su propia dirección (?tab=depositar, ?tab=comprar, ?tab=retirar): al recargar se queda
 // en la misma, el botón "Atrás" del navegador vuelve a la anterior y el dashboard puede llevar
 // directo a cada una. Orden acordado: el recorrido del dinero (entra → se transforma → sale).
-// Depositar se agrega PRIMERO cuando Back cierre su contrato: no se muestran pestañas vacías.
 
 export default function OperationsPage() {
   const [searchParams] = useSearchParams();
@@ -55,6 +55,7 @@ export default function OperationsPage() {
         </ErrorMessage>
       )}
 
+      {activeTab === 'depositar' && <DepositForm balances={balances} onRefreshBalances={reload} />}
       {activeTab === 'comprar' && <BuyForm balances={balances} onRefreshBalances={reload} />}
       {activeTab === 'retirar' && <WithdrawalForm balances={balances} onRefreshBalances={reload} />}
     </div>

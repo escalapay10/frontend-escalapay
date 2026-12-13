@@ -36,10 +36,17 @@ describe('OperationsPage · pestañas con dirección propia', () => {
     vi.mocked(useBalances).mockReturnValue({ state: { status: 'loading' }, reload: vi.fn() });
   });
 
-  it('sin ?tab abre la primera pestaña (Comprar)', () => {
+  it('sin ?tab abre la primera pestaña (Depositar)', () => {
     renderAt('/operations');
+    expect(screen.getByRole('link', { name: 'Depositar' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('region', { name: 'Depositar dinero' })).toBeInTheDocument();
+  });
+
+  it('?tab=comprar abre la compra', () => {
+    renderAt('/operations?tab=comprar');
     expect(screen.getByRole('link', { name: 'Comprar' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('region', { name: 'Comprar divisas' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Depositar dinero' })).not.toBeInTheDocument();
   });
 
   it('?tab=retirar abre directo el retiro (así el dashboard puede llevar a cada operación)', () => {
@@ -51,7 +58,7 @@ describe('OperationsPage · pestañas con dirección propia', () => {
 
   it('una pestaña que no existe abre la primera, sin errores', () => {
     renderAt('/operations?tab=cualquiercosa');
-    expect(screen.getByRole('region', { name: 'Comprar divisas' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Depositar dinero' })).toBeInTheDocument();
   });
 
   it('tocar una pestaña cambia la dirección y el contenido', async () => {
@@ -68,16 +75,17 @@ describe('OperationsPage · pestañas con dirección propia', () => {
     const names = screen
       .getByRole('navigation', { name: 'Tipo de operación' })
       .querySelectorAll('a');
-    expect(Array.from(names, (a) => a.textContent)).toEqual(['Comprar', 'Retirar']);
+    expect(Array.from(names, (a) => a.textContent)).toEqual(['Depositar', 'Comprar', 'Retirar']);
   });
 });
 
 describe('tabFromParam', () => {
   it.each([
-    [null, 'comprar'],
+    [null, 'depositar'],
+    ['depositar', 'depositar'],
     ['comprar', 'comprar'],
     ['retirar', 'retirar'],
-    ['RETIRAR', 'comprar'],
+    ['RETIRAR', 'depositar'],
   ])('%s → %s', (value, expected) => {
     expect(tabFromParam(value)).toBe(expected);
   });
