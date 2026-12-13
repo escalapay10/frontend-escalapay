@@ -39,11 +39,11 @@ describe('RatesTable', () => {
     expect(screen.getByText('0,9160 EUR')).toBeInTheDocument();
   });
 
-  it('tiene un botón "Cotizar ahora" que lleva a Operaciones', () => {
+  it('tiene un botón "Cotizar ahora" que lleva directo a la compra', () => {
     renderRows([{ from: 'USD', to: 'ARS', state: ok('USD', 'ARS', 1275), onRetry: vi.fn() }]);
     expect(screen.getByRole('link', { name: 'Cotizar ahora' })).toHaveAttribute(
       'href',
-      '/operations',
+      '/operations?tab=comprar',
     );
   });
 

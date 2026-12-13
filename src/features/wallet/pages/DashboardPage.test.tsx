@@ -127,13 +127,15 @@ describe('DashboardPage', () => {
 
   it('muestra las operaciones rápidas y las tasas del dólar con su botón para cotizar', () => {
     showState({ status: 'success', data: view('1000.00') });
-    expect(screen.getByRole('link', { name: 'Comprar' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Vender' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Intercambiar' })).toBeInTheDocument();
+    for (const label of ['Depositar', 'Comprar', 'Retirar']) {
+      expect(screen.getByRole('link', { name: label })).toBeInTheDocument();
+    }
+    expect(screen.queryByRole('link', { name: 'Intercambiar' })).not.toBeInTheDocument();
     expect(screen.getAllByText('1 USD equivale a')).toHaveLength(2);
+    // Lleva directo a la compra: /operations solo abre la primera pestaña (Depositar)
     expect(screen.getByRole('link', { name: 'Cotizar ahora' })).toHaveAttribute(
       'href',
-      '/operations',
+      '/operations?tab=comprar',
     );
   });
 

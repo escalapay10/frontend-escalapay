@@ -93,7 +93,7 @@ export function RatesTable({ rows }: { rows: RateRow[] }) {
           </div>
         )}
         <Link
-          to="/operations"
+          to="/operations?tab=comprar"
           className="block rounded-lg bg-brand-600 px-4 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-brand-700"
         >
           Cotizar ahora
