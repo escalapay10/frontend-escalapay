@@ -54,7 +54,7 @@ export default function DashboardPage() {
       <div className="grid gap-6 lg:grid-cols-3">
         <TotalValueCard totals={totals} isLoading={totalLoading} />
 
-        <section aria-labelledby="saldos-title" className="space-y-4 lg:col-span-2">
+        <section aria-labelledby="saldos-title" className="min-w-0 space-y-4 lg:col-span-2">
           <h2 id="saldos-title" className="text-lg font-semibold text-ink">
             Mis saldos
           </h2>
@@ -94,14 +94,14 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section aria-labelledby="operaciones-title" className="space-y-4">
+        <section aria-labelledby="operaciones-title" className="min-w-0 space-y-4">
           <h2 id="operaciones-title" className="text-lg font-semibold text-ink">
             Operaciones rápidas
           </h2>
           <QuickActions />
         </section>
 
-        <section aria-labelledby="tasa-title" className="space-y-4">
+        <section aria-labelledby="tasa-title" className="min-w-0 space-y-4">
           <h2 id="tasa-title" className="text-lg font-semibold text-ink">
             Tasas de cambio
           </h2>
