@@ -28,7 +28,7 @@ export function TotalValueCard({ totals, isLoading }: TotalValueCardProps) {
   return (
     <section
       aria-labelledby="total-title"
-      className="flex h-full flex-col justify-between rounded-xl bg-brand-600 p-6 text-white shadow-sm"
+      className="flex h-full min-w-0 flex-col justify-between rounded-xl bg-brand-600 p-5 text-white shadow-sm sm:p-6"
     >
       <p id="total-title" className="text-sm font-medium text-brand-100">
         Valor total estimado de tu wallet
@@ -40,7 +40,9 @@ export function TotalValueCard({ totals, isLoading }: TotalValueCardProps) {
           return (
             <li key={currency} className="py-3 first:pt-0 last:pb-0">
               <p className="text-xs text-brand-100">{label}</p>
-              <p className="text-2xl font-semibold">
+              {/* En celular el monto va un poco más chico para que $ 1.050.000,00 entre entero aun
+                  con letra grande; solo un monto enorme cortaría de línea, nunca se sale */}
+              <p className="text-lg font-semibold [overflow-wrap:anywhere] sm:text-2xl">
                 {isLoading || amount === null ? '—' : formatMoney(amount, currency)}
               </p>
             </li>
