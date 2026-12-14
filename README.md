@@ -5,6 +5,44 @@ Billetera digital multidivisa (USD, EUR, ARS) pensada para viajeros. Este reposi
 > Proyecto Final Full Stack de Henry · Equipo **Escala Pay**.
 > Todas las operaciones son simuladas: no se usa dinero real.
 
+- **App en producción:** https://frontend-escalapay.vercel.app
+- **API (backend en Railway):** https://back-escalapay-production.up.railway.app/api
+- **Repositorio del backend:** https://github.com/escalapay10/back-escalapay
+
+## Índice
+
+1. [Funcionalidades](#funcionalidades)
+2. [Stack](#stack)
+3. [Instalación y setup local](#instalación-y-setup-local)
+4. [Variables de entorno](#variables-de-entorno)
+5. [Scripts](#scripts)
+6. [Estructura del proyecto](#estructura-del-proyecto)
+7. [Decisiones técnicas](#decisiones-técnicas)
+8. [Autenticación](#autenticación)
+9. [Saldos (dashboard)](#saldos-dashboard)
+10. [Montos](#montos)
+11. [Operaciones](#operaciones)
+12. [Operaciones con dinero: respuestas perdidas](#operaciones-con-dinero-respuestas-perdidas)
+13. [Testing](#testing)
+14. [Despliegue en Vercel](#despliegue-en-vercel)
+15. [Problemas frecuentes](#problemas-frecuentes)
+16. [Seguridad](#seguridad)
+17. [Limitaciones conocidas](#limitaciones-conocidas)
+18. [Mejoras futuras](#mejoras-futuras)
+19. [Flujo de trabajo](#flujo-de-trabajo)
+20. [Equipo](#equipo)
+
+## Funcionalidades
+
+- **Home público** con la propuesta de Escala Pay, cómo funciona y quiénes somos; con sesión iniciada lleva directo al dashboard.
+- **Registro e inicio de sesión** con validación en vivo de los campos, rutas protegidas y confirmación antes de cerrar sesión.
+- **Dashboard:** saldos en USD, EUR y ARS, valor total estimado de la wallet, operaciones rápidas y tasas de cambio del momento.
+- **Operaciones:** depositar, comprar divisas (cotizar y confirmar antes de que venza la cotización) y retirar. Una operación nunca se cobra dos veces, aunque se pierda la respuesta.
+- **Movimientos:** historial con filtros por tipo, moneda y fechas, y paginación.
+- **Tasas:** historial por par de monedas con gráfico y períodos de 7, 30 y 90 días o personalizado.
+- **Asistente flotante:** chat de ayuda con preguntas frecuentes, disponible en todas las pantallas con sesión.
+- **Mobile-first y accesible:** probado de 320 px a escritorio, también con letra grande del sistema.
+
 ## Stack
 
 - React 19 + TypeScript (archivos `.tsx`) creado con Vite
@@ -105,6 +143,18 @@ src/
 └── test/           Configuración de Vitest
 ```
 
+## Decisiones técnicas
+
+- **Una carpeta por funcionalidad.** Cada feature (`operations/`, `wallet/`, etc.) tiene sus componentes, páginas, mocks y su capa de API. Lo compartido vive en `components/`, `lib/` y `types/`. Así cada integrante trabaja en su carpeta y casi no hay conflictos entre ramas.
+- **Los componentes no llaman al backend directamente.** Cada feature tiene un `*.api.ts` que hace el pedido, adapta la respuesta al tipo del front (por ejemplo, de snake_case a camelCase en el depósito) y convierte los errores en errores tipados con su `code`. Si cambia el contrato, se cambia en un solo lugar, y los tests pueden simular esa capa.
+- **Mocks con el mismo contrato que el backend real.** Con `VITE_USE_MOCKS=true`, la misma función de API responde desde un backend simulado en memoria. Permitió avanzar sin depender de que cada endpoint estuviera listo, y probar casos difíciles de provocar a mano (respuesta perdida, cotización vencida).
+- **El dinero nunca pasa por `Number`.** Los montos viajan como string y, cuando hay que operar (validar un monto, sumar el total estimado), se pasan a centavos con `BigInt`. Con `Number`, `0.1 + 0.2` no da `0.3`.
+- **El front no calcula operaciones.** Comisiones, tasas aplicadas y saldos finales los calcula el backend; el front solo muestra la cotización y la confirma. El total estimado del dashboard es solo informativo.
+- **Idempotencia en las operaciones con dinero.** Cada operación manda una clave única; si se pierde la respuesta, se bloquean los datos y se reintenta con la misma clave (ver [respuestas perdidas](#operaciones-con-dinero-respuestas-perdidas)).
+- **Errores por `code`, no por texto.** Cada operación tiene su catálogo de mensajes en español para los `code` del backend. Si llega uno desconocido, se muestra un mensaje genérico y nunca el texto técnico.
+- **Proxy `/api`.** En desarrollo (Vite) y en producción (Vercel) el navegador habla con su mismo origen y el servidor reenvía a Railway, así no depende de la configuración de CORS.
+- **Mobile-first y accesibilidad.** Campos de 16 px (en iOS no hace zoom), botones de al menos 44 px, grillas que bajan de fila cuando no entra el contenido, mensajes de error asociados a cada campo y foco visible para navegar con teclado.
+
 ## Autenticación
 
 Endpoints del backend (todos bajo el prefijo `/api`, que va en `VITE_API_URL`):
@@ -165,11 +215,74 @@ Con `VITE_USE_MOCKS=true` se puede probar con montos especiales:
 - `13,13` (depósito, compra y retiro): la operación se hace pero la respuesta se pierde. Al reintentar se confirma y se acredita o descuenta una sola vez.
 - `14,14` (compra): el pedido se pierde antes de llegar. Si se reintenta antes de que venza la cotización, se compra una vez; si se reintenta después del minuto, responde que venció.
 
+## Testing
+
+La suite tiene **70 archivos y 559 tests** con Vitest y React Testing Library (entorno jsdom). Cada test está al lado del archivo que prueba (`Archivo.test.tsx`).
+
+| Área | Archivos | Qué cubren |
+| ---- | -------- | ---------- |
+| `lib/` | 5 | Montos en centavos, formato, UUID, cliente HTTP y validación en vivo |
+| `types/` | 1 | Que los tipos de saldos coincidan con el contrato del backend |
+| `app/` y `components/` | 7 | Componentes compartidos (botón, inputs, selector de moneda, Navbar, logo) y la página 404 |
+| `features/auth` | 8 | Login, registro, sesión, rutas protegidas y errores |
+| `features/home` | 3 | Home público |
+| `features/wallet` | 11 | Saldos, total estimado (cálculo con centavos), tasas y dashboard |
+| `features/operations` | 13 | Depósito, compra y retiro: validaciones, errores, idempotencia, respuesta perdida y mocks |
+| `features/transactions` | 5 | Filtros, paginación y formato de movimientos |
+| `features/rates` | 9 | Historial de tasas, períodos y gráfico |
+| `features/chatbot` | 8 | Validación del mensaje, límite por minuto y errores del chat |
+
+Los tests no usan el backend real ni el `.env`: `vite.config.ts` fuerza `VITE_USE_MOCKS=false` para probar la capa de API contra un fetch simulado.
+
+```bash
+npm test                                                # toda la suite una vez
+npm run test:watch                                      # se vuelve a ejecutar al guardar
+npx vitest run src/features/operations/amount.test.ts   # un solo archivo
+npx vitest run -t "respuesta perdida"                   # solo los tests cuyo nombre contiene ese texto
+```
+
+El aviso "jsdom was created N times" es una nota de rendimiento, no un error. En computadoras lentas, si algún test falla por tiempo, conviene cerrar `npm run dev` y volver a ejecutar.
+
 ## Despliegue en Vercel
 
 1. Importar el repositorio en Vercel (framework: Vite).
 2. En _Settings → Environment Variables_ definir `VITE_API_URL` (URL del backend en Railway) y `VITE_USE_MOCKS=false`.
 3. `vercel.json` ya incluye el rewrite que necesita una SPA para que las rutas funcionen al recargar.
+
+## Problemas frecuentes
+
+| Síntoma | Causa probable | Qué hacer |
+| ------- | -------------- | --------- |
+| Error de CORS o el login no responde en local | `VITE_API_URL` mal escrita (por ejemplo, sin `https:` o con `//` adelante) | Usar `/api` (modo proxy) y reiniciar `npm run dev` |
+| "Credenciales incorrectas" con `demo@escalapay.com` | Ese usuario existe solo en los mocks | Con el backend real, registrar un usuario propio |
+| Un cambio en el `.env` no tiene efecto | Vite lee las variables al arrancar | Reiniciar `npm run dev`; en Vercel, volver a desplegar |
+| 404 al recargar una página en Vercel | Falta el rewrite de la SPA | Verificar que `vercel.json` esté en la raíz del repositorio |
+| El dashboard muestra error en las tasas | El backend respondió 503 porque fallaron los proveedores de tasas | Tocar "Reintentar"; si persiste, revisar el backend |
+
+## Seguridad
+
+- **Ninguna clave en el front.** Las claves de los proveedores de tasas, de la IA y de AWS viven solo en el backend. El front solo usa `VITE_API_URL` y `VITE_USE_MOCKS`, que no son secretas.
+- **Token en cada pedido.** El JWT viaja en `Authorization: Bearer`; si el backend responde 401, se cierra la sesión y se vuelve al login.
+- **Sin detalles internos en pantalla.** Los errores se muestran con mensajes propios según su `code`, nunca con el texto técnico del backend.
+- **Respuestas del chat como texto plano.** React las muestra como texto; nunca se interpretan como HTML.
+- **Claves de idempotencia aleatorias.** Se generan con `crypto` y no con `Math.random()`, que no es suficientemente aleatorio.
+- **`.env` fuera del repositorio.** Está en `.gitignore`; `.env.example` solo tiene los nombres de las variables.
+
+## Limitaciones conocidas
+
+- **Sesión en `localStorage`.** El token y el usuario se guardan ahí, y un script malicioso en la página podría leerlos. Lo más seguro serían cookies `httpOnly`, que requieren cambios en el backend. El token dura 1 día y no hay refresh token.
+- **La operación pendiente vive en la memoria de la pantalla.** Ver la limitación en [respuestas perdidas](#operaciones-con-dinero-respuestas-perdidas).
+- **El total estimado es aproximado.** Se calcula con las tasas de referencia del momento; puede diferir en centavos de multiplicar a mano, porque pasa por pesos.
+- **Tasas cuando fallan los proveedores.** Si fallan los dos proveedores y venció la caché del backend, las tasas responden 503 y el front muestra un error con "Reintentar".
+- **Mails en modo Sandbox (backend).** Los correos de confirmación de AWS SES solo llegan a direcciones verificadas.
+- **Los mocks viven en memoria.** Los usuarios y operaciones simuladas se pierden al recargar la página.
+
+## Mejoras futuras
+
+- Migrar la sesión a cookies `httpOnly`, junto con el backend.
+- Guardar la operación pendiente en `sessionStorage` para conservar el aviso si se recarga la página.
+- Mostrar un mensaje específico cuando el monto supera los 16 dígitos enteros (hoy se rechaza con el mensaje general).
+- En la compra, armar el body como `{ ...request, type: 'BUY' }` para que el valor fijo siempre prevalezca.
 
 ## Flujo de trabajo
 
