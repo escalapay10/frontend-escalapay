@@ -1,8 +1,8 @@
 {
   "rewrites": [
     {
-      "source": "/api/:path*",
-      "destination": "https://back-escalapay-production.up.railway.app/api/:path*"
+      "source": "/api/:path((?!transaction-email$).*)",
+      "destination": "https://back-escalapay-production.up.railway.app/api/:path"
     },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
