@@ -1,5 +1,36 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatMoney, formatRate } from './format';
+import { formatAmount, formatDate, formatExchangeRate, formatMoney, formatRate } from './format';
+
+describe('formatAmount', () => {
+  it('formatea solo el número, con dos decimales y separadores es-AR', () => {
+    expect(formatAmount(1500.5)).toBe('1.500,50');
+    expect(formatAmount(0.5)).toBe('0,50');
+  });
+
+  it('no lleva símbolo ni código de moneda', () => {
+    expect(formatAmount(1000)).not.toMatch(/[A-Za-z$€]/);
+  });
+
+  it('acepta montos como string, tal como llegan de la API', () => {
+    expect(formatAmount('1500.50')).toBe('1.500,50');
+    expect(formatAmount('1200.50000000')).toBe('1.200,50');
+  });
+
+  it('no pierde precisión en montos que un number no puede representar', () => {
+    expect(formatAmount('9007199254740993.00')).toBe('9.007.199.254.740.993,00');
+  });
+
+  it('muestra un guion ante un monto vacío o no numérico', () => {
+    expect(formatAmount('')).toBe('—');
+    expect(formatAmount('abc')).toBe('—');
+  });
+
+  it('maneja montos negativos', () => {
+    const formatted = formatAmount(-20);
+    expect(formatted).toContain('20,00');
+    expect(formatted.startsWith('-')).toBe(true);
+  });
+});
 
 describe('formatMoney', () => {
   it('formatea USD con dos decimales y separadores es-AR', () => {
@@ -57,5 +88,21 @@ describe('formatRate', () => {
   it('muestra la tasa con 4 decimales por defecto', () => {
     expect(formatRate(1.23456)).toBe('1,2346');
     expect(formatRate(1.5, 2)).toBe('1,50');
+  });
+});
+
+describe('formatExchangeRate', () => {
+  it('muestra hasta 6 cifras significativas, sin ceros de relleno', () => {
+    expect(formatExchangeRate(0.92)).toBe('0,92');
+    expect(formatExchangeRate(0.000952)).toBe('0,000952');
+    expect(formatExchangeRate(1141.5)).toBe('1.141,5');
+  });
+
+  it('acepta la tasa como string (respuesta de la compra)', () => {
+    expect(formatExchangeRate('0.9')).toBe('0,9');
+  });
+
+  it('un valor que no es número se muestra como "—"', () => {
+    expect(formatExchangeRate('abc')).toBe('—');
   });
 });

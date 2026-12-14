@@ -27,6 +27,20 @@ export function formatMoney(amount: Money | number, currency: Currency): string 
   );
 }
 
+/**
+ * Igual que formatMoney pero SIN la moneda: solo el número con 2 decimales (ej. 1.234,50).
+ * Es para pantallas que muestran la moneda en otro lugar (una columna aparte, por ejemplo).
+ */
+export function formatAmount(amount: Money | number): string {
+  const value = typeof amount === 'string' ? amount.trim() : amount;
+  if (value === '' || Number.isNaN(Number(value))) return '—';
+
+  return new Intl.NumberFormat('es-AR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value as unknown as number);
+}
+
 export function formatDate(
   value: string | number | Date,
   options?: { withTime?: boolean },
@@ -45,4 +59,15 @@ export function formatRate(rate: number, decimals = 4): string {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(rate);
+}
+
+/**
+ * Tasa de una cotización, con hasta 6 cifras significativas: se lee bien tanto
+ * 0,92 (USD→EUR) como 0,000913 (ARS→USD) o 1.087,12 (EUR→ARS).
+ * Acepta number (cotización) o string (respuesta de la compra).
+ */
+export function formatExchangeRate(rate: number | string): string {
+  const value = typeof rate === 'string' ? Number(rate) : rate;
+  if (!Number.isFinite(value)) return '—';
+  return new Intl.NumberFormat('es-AR', { maximumSignificantDigits: 6 }).format(value);
 }

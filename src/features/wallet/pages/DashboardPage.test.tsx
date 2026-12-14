@@ -33,9 +33,11 @@ function showState(
   state: BalancesState,
   rateState: RateState = rateOk,
   otherRates: RateState = rateOk,
+  // null: el backend no mandó nombre (un undefined acá tomaría el valor por defecto)
+  name: string | null = 'Matías García',
 ) {
   vi.mocked(useAuth).mockReturnValue({
-    user: { id: 'u1', email: 'matias@escalapay.com', name: 'Matías García' },
+    user: { id: 'u1', email: 'matias@escalapay.com', name: name as string },
   } as ReturnType<typeof useAuth>);
   vi.mocked(useBalances).mockReturnValue({ state, reload });
   vi.mocked(useRate).mockImplementation((from, to) => ({
@@ -71,6 +73,14 @@ describe('DashboardPage', () => {
   it('saluda al usuario por su primer nombre', () => {
     showState({ status: 'success', data: view('1000.00') });
     expect(screen.getByRole('heading', { name: '¡Hola, Matías!' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['sin nombre', null],
+    ['con nombre vacío', '   '],
+  ])('%s, saluda sin nombre en vez de romperse', (_, name) => {
+    showState({ status: 'success', data: view('1000.00') }, rateOk, rateOk, name);
+    expect(screen.getByRole('heading', { name: '¡Hola!' })).toBeInTheDocument();
   });
 
   it('mientras carga muestra un indicador accesible y ninguna tarjeta de saldo', () => {
@@ -127,13 +137,15 @@ describe('DashboardPage', () => {
 
   it('muestra las operaciones rápidas y las tasas del dólar con su botón para cotizar', () => {
     showState({ status: 'success', data: view('1000.00') });
-    expect(screen.getByRole('link', { name: 'Comprar' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Vender' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Intercambiar' })).toBeInTheDocument();
+    for (const label of ['Depositar', 'Comprar', 'Retirar']) {
+      expect(screen.getByRole('link', { name: label })).toBeInTheDocument();
+    }
+    expect(screen.queryByRole('link', { name: 'Intercambiar' })).not.toBeInTheDocument();
     expect(screen.getAllByText('1 USD equivale a')).toHaveLength(2);
+    // Lleva directo a la compra: /operations solo abre la primera pestaña (Depositar)
     expect(screen.getByRole('link', { name: 'Cotizar ahora' })).toHaveAttribute(
       'href',
-      '/operations',
+      '/operations?tab=comprar',
     );
   });
 

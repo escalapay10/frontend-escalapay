@@ -41,10 +41,14 @@ export function RatesTable({ rows }: { rows: RateRow[] }) {
   const reference = firstLoaded(rows);
 
   return (
+    // flex-wrap en las filas: con letra grande, el valor y la fuente bajan de línea en vez de salirse
     <div className="overflow-hidden rounded-xl border border-line bg-card shadow-sm">
       <ul className="divide-y divide-line">
         {rows.map(({ from, to, state, onRetry }) => (
-          <li key={`${from}-${to}`} className="flex items-center justify-between gap-3 px-5 py-4">
+          <li
+            key={`${from}-${to}`}
+            className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-5 py-4"
+          >
             <span className="flex items-center gap-3 text-sm text-muted">
               <span
                 aria-hidden="true"
@@ -84,7 +88,7 @@ export function RatesTable({ rows }: { rows: RateRow[] }) {
 
       <div className="space-y-3 border-t border-line p-5">
         {reference && (
-          <div className="flex items-center justify-between gap-3 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">
             <span className="flex items-center gap-2 first-letter:uppercase">
               <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-500" />
               {agoText(reference.respondedAt, now)}
@@ -93,7 +97,7 @@ export function RatesTable({ rows }: { rows: RateRow[] }) {
           </div>
         )}
         <Link
-          to="/operations"
+          to="/operations?tab=comprar"
           className="block rounded-lg bg-brand-600 px-4 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-brand-700"
         >
           Cotizar ahora

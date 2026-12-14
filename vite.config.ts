@@ -23,5 +23,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // Los tests prueban la capa api contra fetch simulado: con mocks prendidos fallarían.
+    // Se fuerza "false" acá para que el resultado no dependa del .env de cada uno.
+    env: { VITE_USE_MOCKS: 'false' },
   },
 });

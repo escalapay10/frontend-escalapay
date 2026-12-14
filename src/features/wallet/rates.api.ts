@@ -2,7 +2,7 @@ import axios from 'axios';
 import { apiClient } from '../../lib/apiClient';
 import { env } from '../../lib/env';
 import type { Currency, Rate } from '../../types';
-import { mockRate } from './mocks/rate.mock';
+import { mockRateFor } from './mocks/rate.mock';
 import { RATE_ERROR_MESSAGES, RateError } from './rateError';
 
 /** Traduce cualquier falla de axios a un RateError (la cancelación se deja pasar tal cual). */
@@ -42,7 +42,7 @@ export function toRateError(error: unknown): unknown {
  */
 export async function getRate(from: Currency, to: Currency, signal?: AbortSignal): Promise<Rate> {
   // En modo mock, respondedAt es "ahora" para que el texto se comporte como con el back real.
-  if (env.useMocks) return { ...mockRate, from, to, respondedAt: new Date().toISOString() };
+  if (env.useMocks) return mockRateFor(from, to);
   try {
     const { data } = await apiClient.get<Rate>('/rates', { params: { from, to }, signal });
     return data;

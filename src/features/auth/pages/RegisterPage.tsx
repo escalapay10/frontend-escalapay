@@ -6,11 +6,11 @@ export default function RegisterPage() {
   return (
     <AuthShell
       title="Crear cuenta"
-      subtitle="Empezá a gestionar tu dinero en USD, EUR y ARS."
+      subtitle="Empezá a gestionar tu dinero sin fronteras."
       footer={
         <>
           ¿Ya tenés cuenta?{' '}
-          <Link to="/login" className="font-medium text-brand-600 hover:text-brand-700">
+          <Link to="/login" className="font-semibold text-brand-600 hover:text-brand-700">
             Iniciá sesión
           </Link>
         </>
