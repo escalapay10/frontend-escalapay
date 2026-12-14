@@ -25,12 +25,14 @@ describe('Input · ayuda', () => {
   it('sin liveHint, la ayuda no es una región que se anuncia', () => {
     render(<Input label="Monto" hint="Mínimo: 5" />);
     expect(screen.getByText('Mínimo: 5')).not.toHaveAttribute('aria-live');
+    expect(screen.getByText('Mínimo: 5')).not.toHaveAttribute('aria-atomic');
   });
 
   it('con liveHint, la región aria-live existe aunque todavía no haya ayuda (para anunciar lo que aparezca)', () => {
     const { container, rerender } = render(<Input id="clave" label="Clave" liveHint />);
     const region = container.querySelector('#clave-hint');
     expect(region).toHaveAttribute('aria-live', 'polite');
+    expect(region).toHaveAttribute('aria-atomic', 'true');
     expect(region).toBeEmptyDOMElement();
     // Vacía no describe al campo
     expect(screen.getByLabelText('Clave')).not.toHaveAttribute('aria-describedby');

@@ -64,6 +64,9 @@ export function Input({
         <div
           id={`${inputId}-hint`}
           aria-live={liveHint ? 'polite' : undefined}
+          // aria-atomic: ante un cambio se lee la ayuda completa ("Cumplido: Al menos 8
+          // caracteres") y no solo la parte que cambió ("Cumplido:")
+          aria-atomic={liveHint ? true : undefined}
           className="text-sm text-muted empty:-mt-1.5"
         >
           {!error && hint}

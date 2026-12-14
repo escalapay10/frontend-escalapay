@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Withdrawal } from '../../../types';
 import type { BalanceViewModel } from '../../wallet/balances.viewmodel';
@@ -33,7 +34,11 @@ const insufficient = () =>
 type User = ReturnType<typeof userEvent.setup>;
 
 function renderForm(onRefreshBalances = vi.fn()) {
-  render(<WithdrawalForm balances={BALANCES} onRefreshBalances={onRefreshBalances} />);
+  render(
+    <MemoryRouter>
+      <WithdrawalForm balances={BALANCES} onRefreshBalances={onRefreshBalances} />
+    </MemoryRouter>,
+  );
   return { onRefreshBalances, section: screen.getByRole('region', { name: 'Retirar dinero' }) };
 }
 
@@ -163,32 +168,6 @@ describe('WithdrawalForm', () => {
     expect(first.idempotencyKey).not.toBe(second.idempotencyKey);
   });
 
-  it('si la respuesta se pierde, reintentar CON LOS MISMOS DATOS reutiliza la clave; con otro monto usa una nueva', async () => {
-    const user = userEvent.setup();
-    vi.mocked(createWithdrawal)
-      .mockRejectedValueOnce(lost())
-      .mockRejectedValueOnce(lost())
-      .mockResolvedValue(WITHDRAWAL);
-    const { onRefreshBalances } = renderForm();
-
-    await withdraw(user, '100');
-    expect(await screen.findByRole('alert')).toHaveTextContent(/No pudimos confirmar/);
-    // no sabemos si se hizo: se vuelven a pedir los saldos para no mostrar uno desactualizado
-    expect(onRefreshBalances).toHaveBeenCalledTimes(1);
-
-    await withdraw(user, '100,00'); // mismo importe escrito distinto: es la misma solicitud
-    await screen.findByRole('alert');
-
-    await withdraw(user, '50'); // otro monto: es un retiro nuevo
-    await screen.findByRole('status');
-
-    const [first, retry, changed] = vi
-      .mocked(createWithdrawal)
-      .mock.calls.map(([request]) => request);
-    expect(retry.idempotencyKey).toBe(first.idempotencyKey);
-    expect(changed.idempotencyKey).not.toBe(first.idempotencyKey);
-  });
-
   it('un error inesperado muestra un mensaje genérico en vez de romperse', async () => {
     const user = userEvent.setup();
     vi.mocked(createWithdrawal).mockRejectedValue(new Error('boom'));
@@ -197,5 +176,103 @@ describe('WithdrawalForm', () => {
     await withdraw(user, '100');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(OPERATION_ERROR_MESSAGES.UNKNOWN);
+  });
+});
+
+describe('WithdrawalForm · respuesta desconocida (evita el descuento doble)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+  });
+
+  const keys = () =>
+    vi.mocked(createWithdrawal).mock.calls.map(([request]) => request.idempotencyKey);
+
+  it('bloquea moneda y monto: solo queda "Reintentar retiro", con aviso y link a movimientos', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createWithdrawal).mockRejectedValueOnce(lost());
+    const { onRefreshBalances } = renderForm();
+    await withdraw(user, '100');
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('No sabemos si el retiro se realizó');
+    expect(alert).toHaveTextContent(OPERATION_ERROR_MESSAGES.NETWORK_ERROR);
+    expect(within(alert).getByRole('link', { name: 'Ver mis movimientos' })).toHaveAttribute(
+      'href',
+      '/transactions',
+    );
+    expect(screen.getByLabelText('Moneda')).toBeDisabled();
+    expect(screen.getByLabelText('Monto a retirar')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Reintentar retiro' })).toBeEnabled();
+    expect(
+      screen.getByText('Los datos quedan bloqueados hasta saber si el retiro se realizó.'),
+    ).toBeInTheDocument();
+    // no sabemos si se hizo: se vuelven a pedir los saldos para mostrar el real
+    expect(onRefreshBalances).toHaveBeenCalledOnce();
+  });
+
+  it('"Reintentar retiro" usa LA MISMA clave sin volver a abrir la confirmación, y al confirmarse se desbloquea', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createWithdrawal)
+      .mockRejectedValueOnce(lost())
+      .mockRejectedValueOnce(lost())
+      .mockResolvedValueOnce(WITHDRAWAL);
+    renderForm();
+    await withdraw(user, '100');
+    await screen.findByRole('alert');
+
+    await user.click(screen.getByRole('button', { name: 'Reintentar retiro' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No sabemos si el retiro se realizó',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Reintentar retiro' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Retiro realizado');
+
+    const [first, second, third] = keys();
+    expect(second).toBe(first);
+    expect(third).toBe(first);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Monto a retirar')).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Retirar' })).toBeInTheDocument();
+  });
+
+  it('si el reintento dice que NO se hizo, se desbloquea pero sigue pidiendo revisar los movimientos', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createWithdrawal)
+      .mockRejectedValueOnce(lost())
+      .mockRejectedValueOnce(insufficient())
+      .mockResolvedValueOnce(WITHDRAWAL);
+    renderForm();
+    await withdraw(user, '100');
+    await screen.findByRole('alert');
+    await user.click(screen.getByRole('button', { name: 'Reintentar retiro' }));
+
+    const alert = await screen.findByText(/No se realizó el retiro/);
+    const box = alert.closest('[role="alert"]') as HTMLElement;
+    expect(box).toHaveTextContent(OPERATION_ERROR_MESSAGES.INSUFFICIENT_FUNDS);
+    expect(box).toHaveTextContent(
+      'Como antes no tuvimos respuesta, revisá tus movimientos antes de retirar de nuevo.',
+    );
+    expect(within(box).getByRole('link', { name: 'Ver mis movimientos' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Monto a retirar')).toBeEnabled();
+
+    // Respuesta definitiva: el próximo retiro es otro, con clave nueva
+    await withdraw(user, '50');
+    await screen.findByRole('status');
+    const [first, , next] = keys();
+    expect(next).not.toBe(first);
+  });
+
+  it('un error definitivo sin respuesta perdida previa no muestra el aviso de movimientos', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createWithdrawal).mockRejectedValueOnce(insufficient());
+    renderForm();
+    await withdraw(user, '100');
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('No pudimos realizar el retiro');
+    expect(alert).not.toHaveTextContent('revisá tus movimientos');
+    expect(within(alert).queryByRole('link')).not.toBeInTheDocument();
   });
 });
