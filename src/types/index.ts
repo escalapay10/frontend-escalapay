@@ -116,6 +116,15 @@ export interface BuyRequest {
   idempotencyKey: string;
 }
 
+/**
+ * Body que se envía a POST /api/transactions. El endpoint es común a varios tipos de operación,
+ * así que el backend exige `type: "BUY"` (lo detectamos en la prueba contra Railway: sin ese campo
+ * responde 400 VALIDATION_ERROR). La pantalla no lo pasa: lo agrega la capa api.
+ */
+export interface BuyRequestBody extends BuyRequest {
+  type: 'BUY';
+}
+
 /** Respuesta 201 (compra nueva) o 200 (misma clave y misma cotización: la compra original) */
 export interface Buy {
   transactionId: string;
