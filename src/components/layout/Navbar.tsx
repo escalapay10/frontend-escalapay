@@ -23,7 +23,7 @@ function desktopLinkClasses(isActive: boolean): string {
 
 /** Links de la franja blanca (celular): violeta y resaltado el activo. */
 function mobileLinkClasses(isActive: boolean): string {
-  return `inline-flex min-h-11 shrink-0 items-center rounded-md px-3 text-sm transition-colors ${
+  return `inline-flex min-h-11 items-center justify-center rounded-md px-3 text-center text-sm transition-colors ${
     isActive ? 'bg-brand-50 font-semibold text-brand-700' : 'text-muted hover:text-ink'
   }`;
 }
@@ -33,14 +33,16 @@ export function Navbar() {
   const [confirmingLogout, setConfirmingLogout] = useState(false);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-card">
-      <div className="bg-brand-700">
+    <>
+      {/* Solo la barra violeta queda fija al bajar: con letra grande, las pestañas de celular
+          fijas ocupaban más de la mitad de la pantalla */}
+      <header className="sticky top-0 z-30 border-line bg-brand-700 lg:border-b">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <NavLink
             to="/dashboard"
-            className="rounded-md text-lg focus-visible:outline-2 focus-visible:outline-white"
+            className="min-w-8 rounded-md text-lg lg:shrink-0 focus-visible:outline-2 focus-visible:outline-white"
           >
-            <Logo tone="light" />
+            <Logo tone="light" className="max-w-full" />
           </NavLink>
 
           {/* Navegación principal (desktop) */}
@@ -57,7 +59,7 @@ export function Navbar() {
           </nav>
 
           {/* Menú de usuario: el nombre se oculta en pantallas chicas, el logout siempre se ve */}
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-3 lg:shrink">
             {user && (
               <span className="hidden text-sm text-brand-100 lg:inline" title={user.email}>
                 {user.name}
@@ -80,12 +82,13 @@ export function Navbar() {
             </Button>
           </div>
         </div>
-      </div>
+      </header>
 
-      {/* Navegación móvil: scroll horizontal para que sea usable desde celular (FE-3) */}
+      {/* Navegación móvil (FE-3): grilla que se acomoda, así las 4 secciones se ven siempre
+          (con letra grande, una por fila) y la actual queda a la vista. No es fija: se va al bajar */}
       <nav
         aria-label="Principal (móvil)"
-        className="flex gap-1 overflow-x-auto px-4 py-2 lg:hidden"
+        className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-1 border-b border-line bg-card px-4 py-2 lg:hidden"
       >
         {links.map((link) => (
           <NavLink
@@ -109,6 +112,6 @@ export function Navbar() {
         }}
         onCancel={() => setConfirmingLogout(false)}
       />
-    </header>
+    </>
   );
 }
