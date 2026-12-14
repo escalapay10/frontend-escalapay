@@ -85,19 +85,24 @@ Para conectar con el backend real: `VITE_USE_MOCKS=false` y `VITE_API_URL` apunt
 
 ```
 src/
-├── app/            Router, providers y páginas globales (404, placeholder)
+├── app/            Router, providers y página 404
 ├── components/
-│   ├── layout/     AppLayout y Navbar
-│   └── ui/         Button, Input, Select, Spinner, ErrorMessage
+│   ├── brand/      Logo
+│   ├── layout/     AppLayout (con el lugar del chat) y Navbar
+│   └── ui/         Button, Input, PasswordInput, Select, CurrencySelect,
+│                   CurrencyFlag, ConfirmDialog, Spinner, ErrorMessage
 ├── features/
+│   ├── home/       Página de bienvenida pública
 │   ├── auth/       Login, registro, sesión y guards de rutas
-│   ├── wallet/     Dashboard de balances
-│   ├── operations/ Cotizador y operaciones (Sprint 2)
-│   ├── transactions/ Historial de movimientos (Sprint 2)
-│   └── rates/      Gráfico de historial de tasas (Sprint 2)
-├── lib/            apiClient (axios), env y formateo
+│   ├── wallet/     Dashboard: saldos, total estimado, operaciones rápidas y tasas
+│   ├── operations/ Depósito, compra de divisas y retiro
+│   ├── transactions/ Historial de movimientos con filtros y paginación
+│   ├── rates/      Historial de tasas con gráfico
+│   └── chatbot/    Asistente flotante (POST /chat)
+├── lib/            apiClient (axios), env, formateo, montos (money), UUID y validación en vivo
 ├── types/          Tipos compartidos con el backend
-└── styles/         Tokens de diseño (Tailwind)
+├── styles/         Tokens de diseño (Tailwind)
+└── test/           Configuración de Vitest
 ```
 
 ## Autenticación
@@ -122,13 +127,30 @@ El dashboard pide `GET /api/wallet/balances` apenas hay sesión (el usuario se i
 
 Con `VITE_USE_MOCKS=true` el usuario demo (`demo@escalapay.com`) tiene USD 1000.00 y una cuenta nueva arranca en cero.
 
+Las **operaciones rápidas** (Depositar, Comprar, Retirar) y el botón **Cotizar ahora** abren directamente su pestaña en Operaciones (`/operations?tab=…`).
+
 ## Montos
 
 Los montos viajan como **string** en la API para no perder precisión con los `NUMERIC` de PostgreSQL. En el front no se hacen cuentas con `Number` sobre dinero: solo se convierte para mostrar con `formatMoney` (`src/lib/format.ts`).
 
+## Operaciones
+
+La página `/operations` tiene tres pestañas, en este orden: **Depositar**, **Comprar** y **Retirar**. Cada una se puede abrir directo con `?tab=depositar`, `?tab=comprar` o `?tab=retirar`; sin `tab` (o con uno que no existe) se abre la primera. Después de cada operación se vuelven a pedir los saldos.
+
+| Operación | Endpoint | Body | Reglas |
+| --------- | -------- | ---- | ------ |
+| Depósito | `POST /deposits` | `{ currency, amount, idempotencyKey }` | Monto mayor a 0, hasta 2 decimales. Sin mínimo ni máximo. |
+| Cotización | `POST /quotes` | `{ sourceCurrency, targetCurrency, amount, mode: "SEND" }` | Mínimos: USD 5, EUR 5, ARS 10.000. Comisión del 1 %, incluida en el monto. Vence a los 60 s. |
+| Compra | `POST /transactions` | `{ type: "BUY", quoteId, idempotencyKey }` | **`type: "BUY"` es obligatorio**: sin ese campo el backend responde `400 VALIDATION_ERROR`. |
+| Retiro | `POST /withdrawals` | `{ currency, amount, idempotencyKey }` | Mínimos: USD 2, EUR 2, ARS 1.000. Saldo suficiente. Sin comisión. |
+
+La compra se hace en dos pasos: primero se **cotiza** (el backend calcula y guarda la cotización con su vencimiento) y después se **confirma** con el `quoteId`. Si la cotización venció, hay que volver a cotizar.
+
+Todos los montos se envían como string con punto decimal y sin separador de miles (`"1500.50"`); el usuario puede escribirlos con coma. Los errores se muestran según el `code` del backend (`INSUFFICIENT_FUNDS`, `QUOTE_EXPIRED`, `WITHDRAWAL_BELOW_MINIMUM`, `INVALID_AMOUNT`, ...), no según el texto.
+
 ## Operaciones con dinero: respuestas perdidas
 
-Compra y retiro mandan una **clave de idempotencia** (UUID). Si se reintenta la misma operación con la misma clave, el backend devuelve la operación original y **no cobra dos veces**.
+Depósito, compra y retiro mandan una **clave de idempotencia** (UUID). Si se reintenta la misma operación con la misma clave, el backend devuelve la operación original y **no la procesa dos veces** (no acredita ni descuenta dos veces).
 
 Cuando no llega la respuesta (sin conexión o error 5xx), el front no sabe si la operación se hizo. En ese caso:
 
@@ -136,11 +158,11 @@ Cuando no llega la respuesta (sin conexión o error 5xx), el front no sabe si la
 - Se vuelven a pedir los saldos y un aviso pide **revisar los movimientos** antes de hacer otra operación, con un link a Movimientos.
 - Si el reintento confirma la operación, se muestra el éxito. Si el backend responde que no se hizo, se desbloquea, pero el aviso de revisar los movimientos sigue visible.
 
-**Limitación conocida:** la clave y el bloqueo viven en la memoria de la pantalla. Si la persona sale en ese estado (cambia de pestaña entre Comprar y Retirar, recarga o vuelve atrás), el formulario vuelve limpio, sin aviso. Una operación nueva usa otra clave, así que lo que evita el cobro doble en ese caso es revisar los movimientos, que es lo que indica el aviso. Para cubrirlo, la operación pendiente tendría que guardarse fuera de la pantalla (por ejemplo, en `sessionStorage`).
+**Limitación conocida:** la clave y el bloqueo viven en la memoria de la pantalla. Si la persona sale en ese estado (cambia de pestaña en Operaciones, recarga o vuelve atrás), el formulario vuelve limpio, sin aviso. Una operación nueva usa otra clave, así que lo que evita el cobro doble en ese caso es revisar los movimientos, que es lo que indica el aviso. Para cubrirlo, la operación pendiente tendría que guardarse fuera de la pantalla (por ejemplo, en `sessionStorage`).
 
 Con `VITE_USE_MOCKS=true` se puede probar con montos especiales:
 
-- `13,13` (compra y retiro): la operación se hace pero la respuesta se pierde. Al reintentar se confirma y se descuenta una sola vez.
+- `13,13` (depósito, compra y retiro): la operación se hace pero la respuesta se pierde. Al reintentar se confirma y se acredita o descuenta una sola vez.
 - `14,14` (compra): el pedido se pierde antes de llegar. Si se reintenta antes de que venza la cotización, se compra una vez; si se reintenta después del minuto, responde que venció.
 
 ## Despliegue en Vercel
