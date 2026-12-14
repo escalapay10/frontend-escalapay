@@ -1,5 +1,6 @@
 /** Pestañas de Operaciones, en el orden en que se muestran (cada una con su ?tab=). */
 export const OPERATION_TABS = [
+  { id: 'depositar', label: 'Depositar' },
   { id: 'comprar', label: 'Comprar' },
   { id: 'retirar', label: 'Retirar' },
 ] as const;

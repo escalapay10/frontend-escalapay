@@ -10,6 +10,8 @@ export type OperationErrorCode =
   | 'UNKNOWN'
   // Retiro
   | 'WITHDRAWAL_BELOW_MINIMUM'
+  // Depósito
+  | 'INVALID_AMOUNT'
   // Cotización (POST /api/quotes)
   | 'SAME_CURRENCY'
   | 'QUOTE_AMOUNT_BELOW_MINIMUM'
@@ -92,6 +94,27 @@ export const OPERATION_ERROR_MESSAGES = {
 /** Traduce cualquier falla del retiro a un OperationError (la cancelación se deja pasar tal cual). */
 export function toOperationError(error: unknown): unknown {
   return mapError(error, { messages: OPERATION_ERROR_MESSAGES, trustServerErrorCodes: false });
+}
+
+/* -------------------------------- Depósito -------------------------------- */
+
+export const DEPOSIT_ERROR_MESSAGES = {
+  VALIDATION_ERROR: 'Revisá los datos del depósito: la moneda o el monto no son válidos.',
+  INVALID_AMOUNT:
+    'El monto no es válido: tiene que ser mayor a cero, con hasta 2 decimales y hasta 16 dígitos enteros.',
+  IDEMPOTENCY_CONFLICT:
+    'Esta solicitud ya se había enviado con otros datos. Volvé a intentar el depósito.',
+  WALLET_NOT_FOUND: 'No encontramos tu billetera. Cerrá sesión, volvé a ingresar y probá de nuevo.',
+  BALANCE_NOT_FOUND: 'No encontramos tu saldo en esa moneda. Probá de nuevo en unos minutos.',
+  UNAUTHORIZED: 'Tu sesión expiró. Iniciá sesión nuevamente.',
+  NETWORK_ERROR:
+    'Tocá «Reintentar depósito»: usa la misma operación, así que no se acredita dos veces. Antes de hacer otro depósito, revisá tus movimientos.',
+  UNKNOWN: 'Ocurrió un error inesperado al realizar el depósito.',
+} satisfies ErrorCatalog['messages'];
+
+/** Un depósito mueve dinero: ante un 5xx no sabemos si se acreditó (NETWORK_ERROR). */
+export function toDepositError(error: unknown): unknown {
+  return mapError(error, { messages: DEPOSIT_ERROR_MESSAGES, trustServerErrorCodes: false });
 }
 
 /* ------------------------------- Cotización ------------------------------- */
