@@ -6,7 +6,7 @@ import { AuthContext } from '../../features/auth/auth-context';
 import type { AuthContextValue } from '../../features/auth/auth-context';
 import { Navbar } from './Navbar';
 
-function renderNavbar(logout = vi.fn()) {
+function renderNavbar(logout = vi.fn(), path = '/dashboard') {
   const value: AuthContextValue = {
     user: { id: '1', name: 'Ana', email: 'ana@escalapay.com' },
     isAuthenticated: true,
@@ -16,7 +16,7 @@ function renderNavbar(logout = vi.fn()) {
     logout,
   };
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[path]}>
       <AuthContext.Provider value={value}>
         <Navbar />
       </AuthContext.Provider>
@@ -64,5 +64,33 @@ describe('Navbar: cerrar sesión con confirmación', () => {
 
     expect(logout).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('Navbar: navegación en celular', () => {
+  it('muestra las 4 secciones y marca la actual', () => {
+    renderNavbar(vi.fn(), '/rates');
+    const mobile = screen.getByRole('navigation', { name: 'Principal (móvil)' });
+    const links = within(mobile).getAllByRole('link');
+    expect(links.map((link) => link.textContent)).toEqual([
+      'Dashboard',
+      'Operaciones',
+      'Movimientos',
+      'Tasas',
+    ]);
+    expect(within(mobile).getByRole('link', { name: 'Tasas' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  });
+
+  it('las pestañas de celular quedan FUERA de la barra fija (se van al bajar)', () => {
+    renderNavbar();
+    const header = screen.getByRole('banner');
+    const mobile = screen.getByRole('navigation', { name: 'Principal (móvil)' });
+    expect(header).toHaveClass('sticky');
+    expect(header).not.toContainElement(mobile);
+    // Sigue justo después de la barra, así el orden con el teclado no cambia
+    expect(header.nextElementSibling).toBe(mobile);
   });
 });
