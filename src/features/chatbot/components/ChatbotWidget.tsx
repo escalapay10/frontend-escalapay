@@ -16,6 +16,11 @@ import { MessageList } from './MessageList';
  *
  * Celular (uso principal): el panel ocupa casi todo el ancho (`inset-x-2`), el campo de texto usa
  * 16 px (con menos, Safari hace zoom al enfocarlo) y todos los botones miden al menos 44 px.
+ *
+ * Alto del panel: `min(34rem, 100dvh - 13.5rem)`. Los 13.5rem (216 px) son los 80 px de abajo
+ * (`bottom-20`, el lugar de la burbuja) más ~136 px de arriba para no tapar el Navbar del celular
+ * (barra de 64 px + fila de pestañas de ~60 px + un margen). En pantallas altas manda el tope de
+ * 34rem y el panel queda igual que antes.
  */
 export function ChatbotWidget() {
   const [open, setOpen] = useState(false);
@@ -61,7 +66,7 @@ export function ChatbotWidget() {
           aria-label="Asistente de Escala Pay"
           tabIndex={-1}
           onKeyDown={handlePanelKeyDown}
-          className="fixed inset-x-2 bottom-20 flex h-[min(34rem,calc(100dvh-9rem))] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-xl focus:outline-none sm:inset-x-auto sm:right-4 sm:w-96"
+          className="fixed inset-x-2 bottom-20 flex h-[min(34rem,calc(100dvh-13.5rem))] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-xl focus:outline-none sm:inset-x-auto sm:right-4 sm:w-96"
         >
           <header className="bg-brand-600 px-4 py-3 text-white">
             <h2 className="font-semibold">Asistente de Escala Pay</h2>
