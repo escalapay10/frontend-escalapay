@@ -40,10 +40,10 @@ export function TotalValueCard({ totals, isLoading }: TotalValueCardProps) {
           return (
             <li key={currency} className="py-3 first:pt-0 last:pb-0">
               <p className="text-xs text-brand-100">{label}</p>
-              {/* En celular el monto va un poco más chico para que $ 1.050.000,00 entre entero aun
+              {/* En celular el monto va un poco más chico para que ARS 1.050.000,00 entre entero aun
                   con letra grande; solo un monto enorme cortaría de línea, nunca se sale */}
               <p className="text-lg font-semibold [overflow-wrap:anywhere] sm:text-2xl">
-                {isLoading || amount === null ? '—' : formatMoney(amount, currency)}
+                {isLoading || amount === null ? '—' : formatMoney(amount, currency, { code: true })}
               </p>
             </li>
           );

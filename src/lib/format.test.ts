@@ -51,6 +51,24 @@ describe('formatMoney', () => {
     expect(formatMoney('9007199254740993.00', 'USD')).toContain('9.007.199.254.740.993,00');
   });
 
+  it('con { code: true } muestra el código de las tres monedas por igual', () => {
+    // \s: Intl separa con un espacio duro (U+00A0)
+    expect(formatMoney('1000', 'USD', { code: true })).toMatch(/^USD\s1\.000,00$/);
+    expect(formatMoney('1000', 'EUR', { code: true })).toMatch(/^EUR\s1\.000,00$/);
+    expect(formatMoney('1050000.50', 'ARS', { code: true })).toMatch(/^ARS\s1\.050\.000,50$/);
+  });
+
+  it('con { code: true } separa con un espacio normal, para poder cortar entre el código y el número', () => {
+    expect(formatMoney('8000000', 'ARS', { code: true })).toBe('ARS 8.000.000,00');
+    expect(formatMoney('5000', 'USD', { code: true })).not.toContain('\u00a0');
+  });
+
+  it('sin la opción sigue mostrando el símbolo local (el resto de la app no cambia)', () => {
+    expect(formatMoney('1000', 'USD')).toBe('US$\u00a01.000,00');
+    expect(formatMoney('1000', 'USD')).toMatch(/^US\$\s1\.000,00$/);
+    expect(formatMoney('1000', 'ARS')).toMatch(/^\$\s1\.000,00$/);
+  });
+
   it('muestra un guion ante un monto vacío o no numérico', () => {
     expect(formatMoney('', 'USD')).toBe('—');
     expect(formatMoney('abc', 'USD')).toBe('—');

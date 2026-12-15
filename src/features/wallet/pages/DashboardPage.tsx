@@ -52,55 +52,58 @@ export default function DashboardPage() {
         <p className="text-sm text-muted">Este es el resumen de tu cuenta en Escala Pay</p>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <TotalValueCard totals={totals} isLoading={totalLoading} />
+      {/* Orden pedido para el celular (y el mismo en la compu): primero los saldos, después
+          lo que se hace con ellos, y al final la referencia (total estimado y tasas). El orden del
+          HTML es el que se ve, así el teclado y el lector de pantalla siguen el mismo recorrido. */}
+      <section aria-labelledby="saldos-title" className="min-w-0 space-y-4">
+        <h2 id="saldos-title" className="text-lg font-semibold text-ink">
+          Mis saldos
+        </h2>
 
-        <section aria-labelledby="saldos-title" className="min-w-0 space-y-4 lg:col-span-2">
-          <h2 id="saldos-title" className="text-lg font-semibold text-ink">
-            Mis saldos
-          </h2>
+        {state.status === 'loading' && (
+          <div className="flex items-center gap-3 text-sm text-muted">
+            <Spinner className="h-5 w-5 text-brand-600" label="Cargando saldos" />
+            Cargando tus saldos…
+          </div>
+        )}
 
-          {state.status === 'loading' && (
-            <div className="flex items-center gap-3 text-sm text-muted">
-              <Spinner className="h-5 w-5 text-brand-600" label="Cargando saldos" />
-              Cargando tus saldos…
+        {state.status === 'error' && (
+          <ErrorMessage title="No pudimos cargar tus saldos" onRetry={reload}>
+            {state.message}
+          </ErrorMessage>
+        )}
+
+        {state.status === 'success' && (
+          <>
+            {/* auto-fit con 13rem como mínimo: si no entran tres tarjetas, la tercera baja de fila en
+                vez de achicarse (a 768 px el monto quedaba cortado al medio) */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]">
+              {state.data.balances.map((balance) => (
+                <BalanceCard
+                  key={balance.code}
+                  currency={balance.code}
+                  amount={balance.amount}
+                  name={balance.name}
+                />
+              ))}
             </div>
-          )}
+            {/* Tres saldos en 0.00 no es un estado vacío: se muestran igual, con una aclaración */}
+            {!state.data.hasFunds && (
+              <p className="text-sm text-muted">Todavía no tenés fondos en tu billetera.</p>
+            )}
+          </>
+        )}
+      </section>
 
-          {state.status === 'error' && (
-            <ErrorMessage title="No pudimos cargar tus saldos" onRetry={reload}>
-              {state.message}
-            </ErrorMessage>
-          )}
-
-          {state.status === 'success' && (
-            <>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                {state.data.balances.map((balance) => (
-                  <BalanceCard
-                    key={balance.code}
-                    currency={balance.code}
-                    amount={balance.amount}
-                    name={balance.name}
-                  />
-                ))}
-              </div>
-              {/* Tres saldos en 0.00 no es un estado vacío: se muestran igual, con una aclaración */}
-              {!state.data.hasFunds && (
-                <p className="text-sm text-muted">Todavía no tenés fondos en tu billetera.</p>
-              )}
-            </>
-          )}
-        </section>
-      </div>
+      <section aria-labelledby="operaciones-title" className="min-w-0 space-y-4">
+        <h2 id="operaciones-title" className="text-lg font-semibold text-ink">
+          Operaciones rápidas
+        </h2>
+        <QuickActions />
+      </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section aria-labelledby="operaciones-title" className="min-w-0 space-y-4">
-          <h2 id="operaciones-title" className="text-lg font-semibold text-ink">
-            Operaciones rápidas
-          </h2>
-          <QuickActions />
-        </section>
+        <TotalValueCard totals={totals} isLoading={totalLoading} />
 
         <section aria-labelledby="tasa-title" className="min-w-0 space-y-4">
           <h2 id="tasa-title" className="text-lg font-semibold text-ink">
