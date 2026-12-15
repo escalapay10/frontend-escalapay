@@ -2,13 +2,14 @@ import type { Currency, Deposit, DepositRequest } from '../../../types';
 import { fromCents, toCents } from '../../../lib/money';
 import { randomUUID } from '../../../lib/uuid';
 import { mockCredit } from '../../wallet/mocks/wallet.mock';
+import { DEPOSIT_LIMITS } from '../depositLimits';
 import { DEPOSIT_ERROR_MESSAGES, OperationError } from '../operationError';
 
 /**
  * Backend simulado del depósito (solo se usa con VITE_USE_MOCKS=true). Sigue el contrato real
  * de POST /api/deposits:
- * - monto positivo, hasta 2 decimales y hasta 16 dígitos enteros (INVALID_AMOUNT); sin mínimo
- *   ni máximo comercial;
+ * - monto positivo, hasta 2 decimales y hasta 16 dígitos enteros (INVALID_AMOUNT);
+ * - mínimo y máximo por moneda (DEPOSIT_BELOW_MINIMUM / DEPOSIT_ABOVE_MAXIMUM, ver depositLimits);
  * - idempotencia por usuario: misma clave y mismos datos devuelve el depósito original
  *   (replayed: true) sin acreditar otra vez; misma clave con otros datos es IDEMPOTENCY_CONFLICT.
  *
@@ -56,6 +57,9 @@ export async function mockCreateDeposit(
   if (!CURRENCIES.includes(currency) || !idempotencyKey) fail('VALIDATION_ERROR');
   const cents = MAX_AMOUNT.test(String(amount)) ? toCents(String(amount)) : null;
   if (cents === null || cents <= 0n) fail('INVALID_AMOUNT');
+  const limits = DEPOSIT_LIMITS[currency];
+  if (cents < (toCents(limits.min) ?? 0n)) fail('DEPOSIT_BELOW_MINIMUM');
+  if (cents > (toCents(limits.max) ?? 0n)) fail('DEPOSIT_ABOVE_MAXIMUM');
 
   const dedupeKey = `${token}:${idempotencyKey}`;
   const previous = processed.get(dedupeKey);

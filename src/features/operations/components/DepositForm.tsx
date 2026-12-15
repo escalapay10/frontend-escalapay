@@ -7,13 +7,55 @@ import { ErrorMessage } from '../../../components/ui/ErrorMessage';
 import { Input } from '../../../components/ui/Input';
 import { Select } from '../../../components/ui/Select';
 import { formatDate, formatMoney } from '../../../lib/format';
+import { toCents } from '../../../lib/money';
 import type { Currency, Deposit, Money } from '../../../types';
 import type { BalanceViewModel } from '../../wallet/balances.viewmodel';
 import { parseAmountInput } from '../amount';
 import { CURRENCY_OPTIONS } from '../currencies';
+import { DEPOSIT_LIMITS } from '../depositLimits';
 import { newIdempotencyKey } from '../idempotency';
 import { createDeposit } from '../deposits.api';
 import { DEPOSIT_ERROR_MESSAGES, isOutcomeUnknown, OperationError } from '../operationError';
+
+type AmountCheck = { ok: true; amount: Money } | { ok: false; message: string };
+
+/**
+ * Valida el monto ANTES de depositar, para avisar sin esperar al backend: formato, mínimo y
+ * máximo de la moneda. El backend vuelve a validar todo: esto es solo para avisar antes.
+ */
+function checkAmount(text: string, currency: Currency): AmountCheck {
+  const parsed = parseAmountInput(text);
+  if (!parsed.ok) return parsed;
+
+  const cents = toCents(parsed.amount) ?? 0n;
+  const { min, max } = DEPOSIT_LIMITS[currency];
+  if (cents < (toCents(min) ?? 0n)) {
+    return {
+      ok: false,
+      message: `El mínimo para depositar ${currency} es ${formatMoney(min, currency)}.`,
+    };
+  }
+  if (cents > (toCents(max) ?? 0n)) {
+    return {
+      ok: false,
+      message: `El máximo para depositar ${currency} es ${formatMoney(max, currency)}.`,
+    };
+  }
+  return parsed;
+}
+
+/**
+ * Error que ya es seguro mientras se escribe: pasarse del máximo no se arregla escribiendo más,
+ * así que se avisa al instante. El mínimo no: "1" puede estar por convertirse en "10".
+ */
+function instantAmountError(text: string, currency: Currency): string | undefined {
+  const parsed = parseAmountInput(text);
+  if (!parsed.ok) return undefined;
+  const { max } = DEPOSIT_LIMITS[currency];
+  return (toCents(parsed.amount) ?? 0n) > (toCents(max) ?? 0n)
+    ? `El máximo para depositar ${currency} es ${formatMoney(max, currency)}.`
+    : undefined;
+}
 
 /** Último intento del que no tenemos respuesta: su clave se reutiliza si se reintenta igual. */
 interface PendingAttempt {
@@ -60,6 +102,9 @@ export function DepositForm({ balances, onRefreshBalances }: DepositFormProps) {
   const currentHint = current
     ? `Saldo actual: ${formatMoney(current.amount, currency)}`
     : 'Cargando tu saldo…';
+  const limits = DEPOSIT_LIMITS[currency];
+  const limitsHint = `Mínimo: ${formatMoney(limits.min, currency)} · Máximo: ${formatMoney(limits.max, currency)}`;
+  const shownAmountError = amountError ?? instantAmountError(amountText, currency);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -73,7 +118,7 @@ export function DepositForm({ balances, onRefreshBalances }: DepositFormProps) {
     setDone(null);
     setError(null);
 
-    const result = parseAmountInput(amountText);
+    const result = checkAmount(amountText, currency);
     if (!result.ok) {
       setAmountError(result.message);
       return;
@@ -159,6 +204,7 @@ export function DepositForm({ balances, onRefreshBalances }: DepositFormProps) {
             value={currency}
             onChange={(event) => {
               setCurrency(event.target.value as Currency);
+              setAmountError(undefined); // los límites cambian con la moneda
               setDone(null);
               setError(null);
             }}
@@ -181,7 +227,8 @@ export function DepositForm({ balances, onRefreshBalances }: DepositFormProps) {
               setAmountText(event.target.value);
               setAmountError(undefined);
             }}
-            error={amountError}
+            error={shownAmountError}
+            hint={limitsHint}
           />
         </fieldset>
 
