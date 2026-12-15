@@ -58,7 +58,13 @@ describe('formatMoney', () => {
     expect(formatMoney('1050000.50', 'ARS', { code: true })).toMatch(/^ARS\s1\.050\.000,50$/);
   });
 
+  it('con { code: true } separa con un espacio normal, para poder cortar entre el código y el número', () => {
+    expect(formatMoney('8000000', 'ARS', { code: true })).toBe('ARS 8.000.000,00');
+    expect(formatMoney('5000', 'USD', { code: true })).not.toContain('\u00a0');
+  });
+
   it('sin la opción sigue mostrando el símbolo local (el resto de la app no cambia)', () => {
+    expect(formatMoney('1000', 'USD')).toBe('US$\u00a01.000,00');
     expect(formatMoney('1000', 'USD')).toMatch(/^US\$\s1\.000,00$/);
     expect(formatMoney('1000', 'ARS')).toMatch(/^\$\s1\.000,00$/);
   });

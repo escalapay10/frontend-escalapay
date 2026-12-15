@@ -75,7 +75,9 @@ export default function DashboardPage() {
 
         {state.status === 'success' && (
           <>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {/* auto-fit con 13rem como mínimo: si no entran tres tarjetas, la tercera baja de fila en
+                vez de achicarse (a 768 px el monto quedaba cortado al medio) */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]">
               {state.data.balances.map((balance) => (
                 <BalanceCard
                   key={balance.code}
