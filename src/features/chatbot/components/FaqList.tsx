@@ -32,7 +32,7 @@ export function FaqList({ onSelect, disabled = false }: FaqListProps) {
   return (
     <div
       id="chatbot-faq"
-      className="max-h-52 shrink-0 overflow-y-auto border-t border-line px-3 py-3"
+      className="max-h-40 shrink-0 overflow-y-auto border-t border-line px-3 py-3"
     >
       <p className="text-sm font-medium text-ink">Preguntas frecuentes</p>
       <p className="mt-0.5 text-sm text-muted">Tocá una pregunta o escribí la tuya.</p>
