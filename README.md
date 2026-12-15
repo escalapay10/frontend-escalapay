@@ -35,7 +35,7 @@ Billetera digital multidivisa (USD, EUR, ARS) pensada para viajeros. Este reposi
 ## Funcionalidades
 
 - **Home público** con la propuesta de Escala Pay, cómo funciona y quiénes somos; con sesión iniciada lleva directo al dashboard.
-- **Registro e inicio de sesión** con validación en vivo de los campos, rutas protegidas y confirmación antes de cerrar sesión.
+- **Registro e inicio de sesión** con validación en vivo: lo que ya está mal (un número en el nombre, un espacio en el email) se avisa al instante, y lo incompleto, al salir del campo. Rutas protegidas y confirmación antes de cerrar sesión.
 - **Dashboard:** saldos en USD, EUR y ARS, valor total estimado de la wallet, operaciones rápidas y tasas de cambio del momento.
 - **Operaciones:** depositar, comprar divisas (cotizar y confirmar antes de que venza la cotización) y retirar. Una operación nunca se cobra dos veces, aunque se pierda la respuesta.
 - **Movimientos:** historial con filtros por tipo, moneda y fechas, y paginación.
@@ -154,6 +154,7 @@ src/
 - **Errores por `code`, no por texto.** Cada operación tiene su catálogo de mensajes en español para los `code` del backend. Si llega uno desconocido, se muestra un mensaje genérico y nunca el texto técnico.
 - **Proxy `/api`.** En desarrollo (Vite) y en producción (Vercel) el navegador habla con su mismo origen y el servidor reenvía a Railway, así no depende de la configuración de CORS.
 - **Mobile-first y accesibilidad.** Campos de 16 px (en iOS no hace zoom), botones de al menos 44 px, grillas que bajan de fila cuando no entra el contenido, mensajes de error asociados a cada campo y foco visible para navegar con teclado.
+- **Validación en vivo con criterio.** Lo que ya es seguro que está mal (un número en el nombre, un espacio en el email, una confirmación que dejó de coincidir, un depósito por encima del máximo) se avisa al instante, porque escribir más no lo arregla. Lo incompleto ("C", "caro@gmai", un monto debajo del mínimo) se avisa al salir del campo o al enviar, para no marcar error en la primera letra. Es lo que recomiendan [Nielsen Norman Group](https://www.nngroup.com/articles/hostile-error-messages/) y [Baymard](https://baymard.com/blog/inline-form-validation). El error se va apenas se corrige.
 
 ## Autenticación
 
@@ -189,7 +190,7 @@ La página `/operations` tiene tres pestañas, en este orden: **Depositar**, **C
 
 | Operación | Endpoint | Body | Reglas |
 | --------- | -------- | ---- | ------ |
-| Depósito | `POST /deposits` | `{ currency, amount, idempotencyKey }` | Monto mayor a 0, hasta 2 decimales. Sin mínimo ni máximo. |
+| Depósito | `POST /deposits` | `{ currency, amount, idempotencyKey }` | Mínimos: USD 2, EUR 2, ARS 1.500. Máximos: USD 5.000, EUR 5.000, ARS 8.000.000 (los límites exactos están permitidos). Hasta 2 decimales. |
 | Cotización | `POST /quotes` | `{ sourceCurrency, targetCurrency, amount, mode: "SEND" }` | Mínimos: USD 5, EUR 5, ARS 10.000. Comisión del 1 %, incluida en el monto. Vence a los 60 s. |
 | Compra | `POST /transactions` | `{ type: "BUY", quoteId, idempotencyKey }` | **`type: "BUY"` es obligatorio**: sin ese campo el backend responde `400 VALIDATION_ERROR`. |
 | Retiro | `POST /withdrawals` | `{ currency, amount, idempotencyKey }` | Mínimos: USD 2, EUR 2, ARS 1.000. Saldo suficiente. Sin comisión. |
@@ -217,20 +218,21 @@ Con `VITE_USE_MOCKS=true` se puede probar con montos especiales:
 
 ## Testing
 
-La suite tiene **70 archivos y 559 tests** con Vitest y React Testing Library (entorno jsdom). Cada test está al lado del archivo que prueba (`Archivo.test.tsx`).
+La suite tiene **73 archivos y 599 tests** con Vitest y React Testing Library (entorno jsdom). Cada test está al lado del archivo que prueba (`Archivo.test.tsx`).
 
 | Área | Archivos | Qué cubren |
 | ---- | -------- | ---------- |
 | `lib/` | 5 | Montos en centavos, formato, UUID, cliente HTTP y validación en vivo |
 | `types/` | 1 | Que los tipos de saldos coincidan con el contrato del backend |
 | `app/` y `components/` | 7 | Componentes compartidos (botón, inputs, selector de moneda, Navbar, logo) y la página 404 |
-| `features/auth` | 8 | Login, registro, sesión, rutas protegidas y errores |
+| `features/auth` | 8 | Login, registro (errores al instante y al salir del campo), sesión, rutas protegidas y errores |
 | `features/home` | 3 | Home público |
 | `features/wallet` | 11 | Saldos, total estimado (cálculo con centavos), tasas y dashboard |
-| `features/operations` | 13 | Depósito, compra y retiro: validaciones, errores, idempotencia, respuesta perdida y mocks |
+| `features/operations` | 13 | Depósito, compra y retiro: validaciones, límites del depósito, errores, idempotencia, respuesta perdida y mocks |
 | `features/transactions` | 5 | Filtros, paginación y formato de movimientos |
 | `features/rates` | 9 | Historial de tasas, períodos y gráfico |
 | `features/chatbot` | 8 | Validación del mensaje, límite por minuto y errores del chat |
+| `server/` | 3 | Función de mails: validación del pedido, secreto compartido y armado del mail |
 
 Los tests no usan el backend real ni el `.env`: `vite.config.ts` fuerza `VITE_USE_MOCKS=false` para probar la capa de API contra un fetch simulado.
 
@@ -258,6 +260,7 @@ El aviso "jsdom was created N times" es una nota de rendimiento, no un error. En
 | Un cambio en el `.env` no tiene efecto | Vite lee las variables al arrancar | Reiniciar `npm run dev`; en Vercel, volver a desplegar |
 | 404 al recargar una página en Vercel | Falta el rewrite de la SPA | Verificar que `vercel.json` esté en la raíz del repositorio |
 | El dashboard muestra error en las tasas | El backend respondió 503 porque fallaron los proveedores de tasas | Tocar "Reintentar"; si persiste, revisar el backend |
+| `npx tsc -b` dice `Cannot find module` después de un `git pull` | El pull trajo dependencias nuevas en `package.json`, pero no se instalaron | Ejecutar `npm install` |
 
 ## Seguridad
 
