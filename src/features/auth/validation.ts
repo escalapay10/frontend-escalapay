@@ -71,3 +71,42 @@ export function validatePasswordConfirmation(
   if (password !== confirmation) return 'Las contraseñas no coinciden.';
   return undefined;
 }
+
+/*
+ * Errores "al instante" del registro (pedido del mentor): solo lo que YA es seguro que está mal
+ * mientras se escribe, porque escribir más no lo arregla. Lo incompleto ("C", "caro@gmai") no
+ * va acá: se sigue avisando al salir del campo con las validaciones de arriba, que no cambian.
+ */
+
+/** Un número o un símbolo en el nombre, o pasarse del largo máximo. */
+export function instantNameError(value: string): string | undefined {
+  const name = value.trim();
+  if (!name) return undefined;
+  if (name.length > NAME_MAX_LENGTH) {
+    return `El nombre no puede superar los ${NAME_MAX_LENGTH} caracteres.`;
+  }
+  if (!NAME_REGEX.test(name)) {
+    return 'El nombre solo puede tener letras, espacios, guiones y apóstrofes (no un email).';
+  }
+  return undefined;
+}
+
+/** Un espacio o una segunda @ en el email. */
+export function instantEmailError(value: string): string | undefined {
+  const email = value.trim();
+  if (/\s/.test(email)) return 'El email no puede tener espacios.';
+  if (email.split('@').length > 2) return 'El email solo puede tener una @.';
+  return undefined;
+}
+
+/**
+ * La confirmación deja de coincidir en cuanto no es el comienzo de la contraseña (por ejemplo,
+ * la primera letra distinta). Mientras lo sea, todavía se puede estar escribiendo: no hay error.
+ */
+export function instantConfirmationError(
+  password: string,
+  confirmation: string,
+): string | undefined {
+  if (confirmation && !password.startsWith(confirmation)) return 'Las contraseñas no coinciden.';
+  return undefined;
+}
