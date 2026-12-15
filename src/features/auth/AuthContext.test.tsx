@@ -55,6 +55,18 @@ describe('AuthProvider', () => {
     expect(window.localStorage.getItem('escalapay.user')).toBeNull();
   });
 
+  it('logout también borra la conversación guardada del chat', async () => {
+    const user = userEvent.setup();
+    renderProbe();
+    await user.click(screen.getByText('entrar'));
+    await screen.findByText('Hola Ana');
+    window.sessionStorage.setItem('escalapay.chat.1', '[]');
+
+    await user.click(screen.getByText('salir'));
+
+    expect(window.sessionStorage.getItem('escalapay.chat.1')).toBeNull();
+  });
+
   it('al montar con sesión guardada la valida con el backend y actualiza el usuario', async () => {
     window.localStorage.setItem('escalapay.token', 'tok');
     window.localStorage.setItem(
