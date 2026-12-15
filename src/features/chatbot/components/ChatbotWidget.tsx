@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import { Button } from '../../../components/ui/Button';
+import { useAuth } from '../../auth/useAuth';
 import { useChat } from '../chatbot.hooks';
 import { checkChatMessage, MESSAGE_MAX_LENGTH } from '../messageValidation';
 import { FaqList } from './FaqList';
@@ -18,9 +19,16 @@ import { MessageList } from './MessageList';
  * 16 px (con menos, Safari hace zoom al enfocarlo) y todos los botones miden al menos 44 px.
  */
 export function ChatbotWidget() {
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState('');
-  const { messages, isSending, cooldownSeconds, send } = useChat();
+  const { messages, isSending, cooldownSeconds, send } = useChat(user?.id);
+  // Las preguntas frecuentes arrancan visibles solo si no hay conversación guardada.
+  const [showFaq, setShowFaq] = useState(messages.length === 0);
+
+  // Mismo criterio que el saludo del dashboard: solo el primer nombre.
+  const firstName = user?.name?.trim().split(/\s+/)[0] || undefined;
+  const greeting = `${firstName ? `¡Hola, ${firstName}!` : '¡Hola!'} Soy el asistente de Escala Pay. Puedo responderte dudas sobre la app. Elegí una pregunta frecuente o escribí la tuya.`;
 
   const bubbleRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
@@ -48,7 +56,15 @@ export function ChatbotWidget() {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     // Solo se vacía el campo si el mensaje se aceptó; si no, lo escrito se conserva.
-    if (send(draft)) setDraft('');
+    if (send(draft)) {
+      setDraft('');
+      setShowFaq(false);
+    }
+  }
+
+  // Al elegir una pregunta se cierra la lista, así la respuesta queda a la vista.
+  function handleFaqSelect(question: string) {
+    if (send(question)) setShowFaq(false);
   }
 
   return (
@@ -72,13 +88,21 @@ export function ChatbotWidget() {
             anteriores.
           </p>
 
-          {messages.length === 0 ? (
-            <FaqList onSelect={send} disabled={isSending || isBlocked} />
-          ) : (
-            <MessageList messages={messages} isSending={isSending} />
-          )}
+          <MessageList greeting={greeting} messages={messages} isSending={isSending} />
+
+          {showFaq && <FaqList onSelect={handleFaqSelect} disabled={isSending || isBlocked} />}
 
           <form onSubmit={handleSubmit} className="border-t border-line bg-card p-3">
+            <button
+              type="button"
+              aria-expanded={showFaq}
+              aria-controls="chatbot-faq"
+              onClick={() => setShowFaq((current) => !current)}
+              className="mb-2 min-h-11 text-sm font-medium text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+            >
+              {showFaq ? 'Ocultar preguntas frecuentes' : 'Ver preguntas frecuentes'}
+            </button>
+
             {isBlocked && (
               // aria-hidden: anunciar el contador cada segundo molestaría. El aviso de límite ya
               // está en el historial y el botón vuelve a habilitarse solo.
