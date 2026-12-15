@@ -320,4 +320,60 @@ describe('RegisterForm · validación en vivo', () => {
     expect(document.getElementById('registro-confirmacion-hint')).toBe(confirmationHint);
     expect(confirmationHint).toHaveTextContent('Las contraseñas coinciden');
   });
+
+  describe('errores al instante (sin salir del campo ni enviar)', () => {
+    it('un número en el nombre se avisa mientras se escribe y se va al corregirlo', async () => {
+      const user = userEvent.setup();
+      renderForm();
+      const name = screen.getByLabelText('Nombre completo');
+
+      await user.type(name, 'Caro3');
+      expect(name).toHaveFocus();
+      expect(screen.getByText(/El nombre solo puede tener letras/)).toBeInTheDocument();
+      expect(name).toHaveAttribute('aria-invalid', 'true');
+
+      await user.type(name, '{Backspace}');
+      expect(screen.queryByText(/El nombre solo puede tener letras/)).not.toBeInTheDocument();
+    });
+
+    it('un nombre incompleto no se marca mientras se escribe, sí al salir del campo', async () => {
+      const user = userEvent.setup();
+      renderForm();
+
+      await user.type(screen.getByLabelText('Nombre completo'), 'C');
+      expect(screen.queryByText(/al menos 2 caracteres/)).not.toBeInTheDocument();
+
+      await user.tab();
+      expect(screen.getByText('El nombre debe tener al menos 2 caracteres.')).toBeInTheDocument();
+    });
+
+    it('un espacio en el email se avisa al instante; un email incompleto, al salir', async () => {
+      const user = userEvent.setup();
+      renderForm();
+      const email = screen.getByLabelText('Correo electrónico');
+
+      await user.type(email, 'caro gmail');
+      expect(screen.getByText('El email no puede tener espacios.')).toBeInTheDocument();
+
+      await user.clear(email);
+      await user.type(email, 'caro@gmai');
+      expect(screen.queryByText(/email/i, { selector: 'p' })).not.toBeInTheDocument();
+
+      await user.tab();
+      expect(screen.getByText('Ingresá un email válido.')).toBeInTheDocument();
+    });
+
+    it('la confirmación avisa apenas deja de coincidir, no mientras coincide', async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await user.type(screen.getByLabelText('Contraseña'), 'Clave123');
+      const confirmation = screen.getByLabelText('Confirmar contraseña');
+
+      await user.type(confirmation, 'Cla');
+      expect(screen.queryByText('Las contraseñas no coinciden.')).not.toBeInTheDocument();
+
+      await user.type(confirmation, 'x');
+      expect(screen.getByText('Las contraseñas no coinciden.')).toBeInTheDocument();
+    });
+  });
 });

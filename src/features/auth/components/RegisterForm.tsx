@@ -8,6 +8,9 @@ import { focusFirstInvalid, useLiveValidation } from '../../../lib/useLiveValida
 import { AuthError, AUTH_ERROR_MESSAGES } from '../authError';
 import { useAuth } from '../useAuth';
 import {
+  instantConfirmationError,
+  instantEmailError,
+  instantNameError,
   PASSWORD_MIN_LENGTH,
   validateEmail,
   validateName,
@@ -27,8 +30,11 @@ const IDS: Record<Field, string> = {
 };
 
 /**
- * Registro con validación en vivo (pedido del mentor): cada campo avisa al salir de él y el
- * error se va apenas se corrige, sin esperar a "Crear cuenta". "Este email ya está registrado"
+ * Registro con validación en vivo (pedido del mentor):
+ * - lo que ya es seguro que está mal (un número en el nombre, un espacio en el email, una
+ *   confirmación que dejó de coincidir) se avisa al instante, mientras se escribe;
+ * - lo incompleto se avisa al salir del campo, para no marcar error en la primera letra;
+ * - el error se va apenas se corrige, sin esperar a "Crear cuenta". "Este email ya está registrado"
  * se sigue avisando al enviar: solo lo sabe el backend.
  *
  * Tras registrarse el backend devuelve token + usuario, por lo que la sesión queda iniciada y
@@ -51,7 +57,18 @@ export function RegisterForm() {
     password: validateNewPassword(password),
     confirmation: validatePasswordConfirmation(password, confirmation),
   };
-  const shown = (field: Field) => (live.isVisible(field) ? errors[field] : undefined);
+  // Lo que ya es seguro que está mal se avisa al instante, aunque la persona siga escribiendo
+  // (un número en el nombre). Lo incompleto ("car", "caro@gmai") espera a que salga del campo.
+  const instantErrors: Record<Field, string | undefined> = {
+    name: instantNameError(name),
+    email: instantEmailError(email),
+    password: undefined,
+    confirmation: instantConfirmationError(password, confirmation),
+  };
+  // Si hay un error "al instante", se muestra siempre (también después de salir del campo), así el
+  // mensaje no cambia de golpe al pasar al campo siguiente. Si no, se muestra el de siempre.
+  const shown = (field: Field) =>
+    instantErrors[field] ?? (live.isVisible(field) ? errors[field] : undefined);
 
   const longEnough = password.length >= PASSWORD_MIN_LENGTH && password.trim().length > 0;
   const passwordsMatch = confirmation.length > 0 && password === confirmation;
