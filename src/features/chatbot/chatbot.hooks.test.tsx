@@ -34,6 +34,7 @@ describe('useChat', () => {
   });
   afterEach(() => {
     vi.useRealTimers();
+    window.sessionStorage.clear();
   });
 
   it('arranca vacío, sin envío en curso y sin bloqueo', () => {
@@ -196,6 +197,37 @@ describe('useChat', () => {
       free = result.current.send('tres');
     });
     expect(free).toBe(true);
+  });
+
+  it('con userId guarda la conversación y la recupera al volver a montar (recarga)', async () => {
+    const first = renderHook(() => useChat('user-1'));
+    await act(async () => {
+      first.result.current.send('¿Qué es Escala Pay?');
+    });
+    expect(first.result.current.messages).toHaveLength(2);
+    first.unmount();
+
+    const second = renderHook(() => useChat('user-1'));
+    expect(second.result.current.messages).toEqual(first.result.current.messages);
+  });
+
+  it('otro usuario no ve la conversación guardada', async () => {
+    const first = renderHook(() => useChat('user-1'));
+    await act(async () => {
+      first.result.current.send('hola');
+    });
+    first.unmount();
+
+    const other = renderHook(() => useChat('user-2'));
+    expect(other.result.current.messages).toEqual([]);
+  });
+
+  it('sin userId no guarda nada', async () => {
+    const { result } = renderHook(() => useChat());
+    await act(async () => {
+      result.current.send('hola');
+    });
+    expect(window.sessionStorage.length).toBe(0);
   });
 
   it('al desmontar cancela el pedido en vuelo', () => {
