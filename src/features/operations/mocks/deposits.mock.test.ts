@@ -37,11 +37,28 @@ describe('mockCreateDeposit (contrato de POST /api/deposits)', () => {
     expect(await usd()).toBe('1100.50');
   });
 
-  it('no tiene mínimo ni máximo comercial: acepta 0,01 y 16 dígitos enteros', async () => {
-    await expect(deposit(DEMO, request('EUR', '0.01'))).resolves.toMatchObject({ amount: '0.01' });
-    await expect(deposit(DEMO, request('ARS', '9999999999999999.99'))).resolves.toMatchObject({
-      amount: '9999999999999999.99',
+  it('acepta exactamente el mínimo y el máximo de cada moneda', async () => {
+    await expect(deposit(DEMO, request('USD', '2.00', 'a'))).resolves.toMatchObject({
+      amount: '2.00',
     });
+    await expect(deposit(DEMO, request('EUR', '5000', 'b'))).resolves.toMatchObject({
+      amount: '5000.00',
+    });
+    await expect(deposit(DEMO, request('ARS', '1500', 'c'))).resolves.toMatchObject({
+      amount: '1500.00',
+    });
+    await expect(deposit(DEMO, request('ARS', '8000000.00', 'd'))).resolves.toMatchObject({
+      amount: '8000000.00',
+    });
+  });
+
+  it.each([
+    ['USD', '1.99', 'DEPOSIT_BELOW_MINIMUM'],
+    ['EUR', '5000.01', 'DEPOSIT_ABOVE_MAXIMUM'],
+    ['ARS', '1499.99', 'DEPOSIT_BELOW_MINIMUM'],
+    ['ARS', '8000000.01', 'DEPOSIT_ABOVE_MAXIMUM'],
+  ] as const)('%s %s: rechaza con %s', async (currency, amount, code) => {
+    await expect(deposit(DEMO, request(currency, amount))).rejects.toMatchObject({ code });
   });
 
   it.each(['0', '0.00', '-5', '1.234', '12345678901234567', 'abc'])(
