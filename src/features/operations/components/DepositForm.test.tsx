@@ -218,3 +218,65 @@ describe('DepositForm · respuesta desconocida (evita acreditar dos veces)', () 
     expect(within(alert).queryByRole('link')).not.toBeInTheDocument();
   });
 });
+
+describe('DepositForm · mínimo y máximo por moneda', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it('muestra los límites de la moneda elegida y cambian con la moneda', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    expect(screen.getByText(/Mínimo: .*2,00 · Máximo: .*5\.000,00/)).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('Moneda'), 'ARS');
+    expect(screen.getByText(/Mínimo: .*1\.500,00 · Máximo: .*8\.000\.000,00/)).toBeInTheDocument();
+  });
+
+  it('menos del mínimo: no marca error mientras se escribe, sí al tocar Depositar, y NO llama al backend', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await typeAmount(user, '1');
+    expect(screen.queryByText(/El mínimo para depositar/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Depositar' }));
+    expect(screen.getByText(/El mínimo para depositar USD es .*2,00\./)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(createDeposit).not.toHaveBeenCalled();
+  });
+
+  it('más del máximo: avisa al instante, mientras se escribe', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await typeAmount(user, '6000');
+    expect(screen.getByText(/El máximo para depositar USD es .*5\.000,00\./)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Depositar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(createDeposit).not.toHaveBeenCalled();
+  });
+
+  it('acepta exactamente el mínimo y el máximo', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createDeposit).mockResolvedValue(DEPOSIT);
+    renderForm();
+
+    await deposit(user, '2');
+    await deposit(user, '5000');
+    expect(vi.mocked(createDeposit).mock.calls.map(([request]) => request.amount)).toEqual([
+      '2.00',
+      '5000.00',
+    ]);
+  });
+
+  it('en ARS acepta el mínimo de $ 1.500', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createDeposit).mockResolvedValue(DEPOSIT);
+    renderForm();
+    await user.selectOptions(screen.getByLabelText('Moneda'), 'ARS');
+    await deposit(user, '1500');
+    expect(createDeposit).toHaveBeenCalledWith(
+      expect.objectContaining({ currency: 'ARS', amount: '1500.00' }),
+    );
+  });
+});
