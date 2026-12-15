@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sendChatMessage } from '../chatbot.api';
@@ -83,6 +83,30 @@ describe('ChatbotWidget', () => {
     ).toBeTruthy();
     // El saludo es del front: no se manda al back.
     expect(sendChatMessage).not.toHaveBeenCalled();
+  });
+
+  it('con el chat vacío, saludo y preguntas comparten un solo scroll (la conversación)', async () => {
+    const user = userEvent.setup();
+    render(<ChatbotWidget />);
+    await user.click(bubble());
+
+    const log = screen.getByRole('log', { name: 'Conversación con el asistente' });
+    expect(within(log).getByText(/Soy el asistente de Escala Pay/)).toBeInTheDocument();
+    expect(within(log).getByRole('button', { name: '¿Qué es Escala Pay?' })).toBeInTheDocument();
+  });
+
+  it('con conversación, las preguntas se abren en una franja aparte, fuera del scroll de la charla', async () => {
+    const user = userEvent.setup();
+    render(<ChatbotWidget />);
+    await user.click(bubble());
+    await user.click(screen.getByRole('button', { name: '¿Qué es Escala Pay?' }));
+    await screen.findByText(reply.reply);
+
+    await user.click(screen.getByRole('button', { name: 'Ver preguntas frecuentes' }));
+
+    const log = screen.getByRole('log', { name: 'Conversación con el asistente' });
+    const faqButton = screen.getByRole('button', { name: '¿Qué monedas puedo utilizar?' });
+    expect(log).not.toContainElement(faqButton);
   });
 
   it('sin nombre saluda igual, sin coma ni "undefined"', async () => {

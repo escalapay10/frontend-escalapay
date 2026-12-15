@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 import { Spinner } from '../../../components/ui/Spinner';
 import type { ChatMessage } from '../chatbot.hooks';
 
@@ -8,6 +9,8 @@ interface MessageListProps {
   messages: ChatMessage[];
   /** Hay una respuesta en camino: se muestra "Escribiendo…" al final. */
   isSending: boolean;
+  /** Contenido extra al final, en el mismo scroll (las preguntas frecuentes con el chat vacío). */
+  children?: ReactNode;
 }
 
 /**
@@ -55,12 +58,14 @@ function Bubble({ message }: { message: ChatMessage }) {
  * le da la altura y ella baja sola al último mensaje cada vez que llega uno nuevo.
  * `role="log"` hace que el lector de pantalla anuncie los mensajes nuevos sin interrumpir.
  */
-export function MessageList({ greeting, messages, isSending }: MessageListProps) {
+export function MessageList({ greeting, messages, isSending, children }: MessageListProps) {
   const listRef = useRef<HTMLDivElement>(null);
 
+  // Baja al último mensaje cuando llega uno nuevo. Con el chat vacío no baja: así el saludo
+  // queda a la vista arriba y las preguntas frecuentes se recorren con el dedo.
   useEffect(() => {
     const list = listRef.current;
-    if (list) list.scrollTop = list.scrollHeight;
+    if (list && (messages.length > 0 || isSending)) list.scrollTop = list.scrollHeight;
   }, [messages.length, isSending]);
 
   return (
@@ -89,6 +94,8 @@ export function MessageList({ greeting, messages, isSending }: MessageListProps)
           <span>Escribiendo…</span>
         </div>
       )}
+
+      {children}
     </div>
   );
 }

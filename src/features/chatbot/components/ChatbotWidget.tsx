@@ -38,6 +38,14 @@ export function ChatbotWidget() {
     if (open) panelRef.current?.focus();
   }, [open]);
 
+  // Al abrir la franja de preguntas con conversación, la charla se achica y quedaría mostrando
+  // el saludo: la bajamos al último mensaje para que la respuesta siga a la vista.
+  useEffect(() => {
+    if (!showFaq || messages.length === 0) return;
+    const log = panelRef.current?.querySelector<HTMLElement>('[role="log"]');
+    if (log) log.scrollTop = log.scrollHeight;
+  }, [showFaq, messages.length]);
+
   const check = checkChatMessage(draft);
   const isBlocked = cooldownSeconds > 0;
   const canSend = check.ok && !isSending && !isBlocked;
@@ -88,9 +96,17 @@ export function ChatbotWidget() {
             anteriores.
           </p>
 
-          <MessageList greeting={greeting} messages={messages} isSending={isSending} />
+          {/* Chat vacío: saludo y preguntas en un solo scroll. Con conversación: la lista es una
+              franja aparte que se abre y cierra con el botón. */}
+          <MessageList greeting={greeting} messages={messages} isSending={isSending}>
+            {showFaq && messages.length === 0 && (
+              <FaqList embedded onSelect={handleFaqSelect} disabled={isSending || isBlocked} />
+            )}
+          </MessageList>
 
-          {showFaq && <FaqList onSelect={handleFaqSelect} disabled={isSending || isBlocked} />}
+          {showFaq && messages.length > 0 && (
+            <FaqList onSelect={handleFaqSelect} disabled={isSending || isBlocked} />
+          )}
 
           <form onSubmit={handleSubmit} className="border-t border-line bg-card p-3">
             <button
