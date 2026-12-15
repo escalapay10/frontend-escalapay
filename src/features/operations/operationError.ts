@@ -12,6 +12,8 @@ export type OperationErrorCode =
   | 'WITHDRAWAL_BELOW_MINIMUM'
   // Depósito
   | 'INVALID_AMOUNT'
+  | 'DEPOSIT_BELOW_MINIMUM'
+  | 'DEPOSIT_ABOVE_MAXIMUM'
   // Cotización (POST /api/quotes)
   | 'SAME_CURRENCY'
   | 'QUOTE_AMOUNT_BELOW_MINIMUM'
@@ -102,6 +104,8 @@ export const DEPOSIT_ERROR_MESSAGES = {
   VALIDATION_ERROR: 'Revisá los datos del depósito: la moneda o el monto no son válidos.',
   INVALID_AMOUNT:
     'El monto no es válido: tiene que ser mayor a cero, con hasta 2 decimales y hasta 16 dígitos enteros.',
+  DEPOSIT_BELOW_MINIMUM: 'El monto es menor al mínimo para depositar en esa moneda.',
+  DEPOSIT_ABOVE_MAXIMUM: 'El monto supera el máximo para depositar en esa moneda.',
   IDEMPOTENCY_CONFLICT:
     'Esta solicitud ya se había enviado con otros datos. Volvé a intentar el depósito.',
   WALLET_NOT_FOUND: 'No encontramos tu billetera. Cerrá sesión, volvé a ingresar y probá de nuevo.',

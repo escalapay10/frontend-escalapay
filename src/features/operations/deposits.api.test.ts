@@ -128,6 +128,17 @@ describe('createDeposit (backend real)', () => {
     });
   });
 
+  it.each([
+    [400, 'DEPOSIT_BELOW_MINIMUM'],
+    [400, 'DEPOSIT_ABOVE_MAXIMUM'],
+  ] as const)('%i %s (límites del depósito) se traduce a su mensaje', async (status, code) => {
+    backendResponds(status, { message: 'texto del backend', code });
+    await expect(createDeposit(request)).rejects.toMatchObject({
+      code,
+      message: DEPOSIT_ERROR_MESSAGES[code],
+    });
+  });
+
   it('un 500 NO es definitivo: no sabemos si se acreditó (NETWORK_ERROR)', async () => {
     backendResponds(500, { code: 'INTERNAL_ERROR' });
     await expect(createDeposit(request)).rejects.toMatchObject({ code: 'NETWORK_ERROR' });
