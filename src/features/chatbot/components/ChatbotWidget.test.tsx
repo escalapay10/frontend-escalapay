@@ -65,7 +65,7 @@ describe('ChatbotWidget', () => {
       'true',
     );
     expect(
-      screen.getByText(/No hago operaciones y no recuerdo los mensajes anteriores/),
+      screen.getByText(/No hago operaciones y respondo cada pregunta por separado/),
     ).toBeInTheDocument();
     expect(screen.getByText('Preguntas frecuentes')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '¿Qué es Escala Pay?' })).toBeInTheDocument();

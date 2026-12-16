@@ -92,8 +92,8 @@ export function ChatbotWidget() {
           </header>
 
           <p className="border-b border-line bg-brand-50 px-3 py-2 text-xs text-muted">
-            Respondo consultas sobre Escala Pay. No hago operaciones y no recuerdo los mensajes
-            anteriores.
+            Respondo consultas sobre Escala Pay. No hago operaciones y respondo cada pregunta por
+            separado.
           </p>
 
           {/* Chat vacío: saludo y preguntas en un solo scroll. Con conversación: la lista es una
