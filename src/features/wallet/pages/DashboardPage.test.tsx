@@ -98,9 +98,13 @@ describe('DashboardPage', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
-  it('con fondos muestra las tres monedas formateadas, por ejemplo US$ 1.000,00', () => {
+  it('con fondos muestra las tres monedas con su código, por ejemplo USD 1.000,00', () => {
     showState({ status: 'success', data: view('1000.00') });
-    expect(saldos().getByText(/1\.000,00/)).toBeInTheDocument();
+    // Las tres con el código adelante, sin símbolos (antes eran "US$" y "$")
+    expect(saldos().getByText(/^USD\s1\.000,00$/)).toBeInTheDocument();
+    expect(saldos().getByText(/^EUR\s0,00$/)).toBeInTheDocument();
+    expect(saldos().getByText(/^ARS\s0,00$/)).toBeInTheDocument();
+    expect(saldos().queryByText(/US\$|\$\s/)).not.toBeInTheDocument();
     expect(screen.getByText('USD')).toBeInTheDocument();
     expect(screen.getByText('EUR')).toBeInTheDocument();
     expect(screen.getByText('ARS')).toBeInTheDocument();
@@ -117,8 +121,8 @@ describe('DashboardPage', () => {
     // 1000 USD × 1050,25 = 1.050.250,00 ARS; y con esa misma tasa para los otros pares,
     // el total expresado en USD y en EUR vuelve a dar 1.000,00.
     showState({ status: 'success', data: view('1000.00') });
-    expect(total().getByText(/1\.050\.250,00/)).toBeInTheDocument();
-    expect(total().getByText(/US\$\s1\.000,00/)).toBeInTheDocument();
+    expect(total().getByText(/ARS\s1\.050\.250,00/)).toBeInTheDocument();
+    expect(total().getByText(/USD\s1\.000,00/)).toBeInTheDocument();
     // formatMoney (es-AR) escribe el euro como "EUR", no como "€"
     expect(total().getByText(/EUR\s1\.000,00/)).toBeInTheDocument();
   });
@@ -166,5 +170,23 @@ describe('DashboardPage', () => {
     await user.click(screen.getByRole('button', { name: 'Reintentar USD/ARS' }));
     expect(reloadRate).toHaveBeenCalledTimes(1);
     expect(reload).not.toHaveBeenCalled();
+  });
+});
+
+describe('DashboardPage · orden', () => {
+  it('primero los saldos, después las operaciones, el total estimado y las tasas', () => {
+    showState({ status: 'success', data: view('1000.00') });
+    const titles = [
+      'Mis saldos',
+      'Operaciones rápidas',
+      'Valor total estimado de tu wallet',
+      'Tasas de cambio',
+    ].map((name) => screen.getByRole('region', { name }));
+
+    // compareDocumentPosition: cada sección tiene que estar DESPUÉS de la anterior en la página
+    for (let index = 1; index < titles.length; index++) {
+      const position = titles[index - 1].compareDocumentPosition(titles[index]);
+      expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
   });
 });

@@ -3,6 +3,11 @@ interface FaqListProps {
   onSelect: (question: string) => void;
   /** Sin envío posible (hay una respuesta en camino o el bloqueo por límite está activo). */
   disabled?: boolean;
+  /**
+   * true: va dentro del scroll de la conversación (chat vacío), sin altura ni scroll propios.
+   * false: franja entre la conversación y el campo de texto, con scroll propio.
+   */
+  embedded?: boolean;
 }
 
 /**
@@ -24,13 +29,19 @@ const FAQ_QUESTIONS: ReadonlyArray<string> = [
 ];
 
 /**
- * Preguntas sugeridas para empezar la conversación sin escribir (útil en el celular, donde
- * escribir cuesta más). Tocar una equivale a escribirla y enviarla. Es la zona que se desplaza
- * mientras el chat está vacío: el contenedor padre le da la altura.
+ * Preguntas sugeridas para no tener que escribir (útil en el celular, donde escribir cuesta más).
+ * Tocar una equivale a escribirla y enviarla. Con el chat vacío va debajo del saludo, en el mismo
+ * scroll (un solo scroll en pantallas chicas). Con conversación, es una franja con altura máxima
+ * y scroll propio, para que la conversación siga a la vista.
  */
-export function FaqList({ onSelect, disabled = false }: FaqListProps) {
+export function FaqList({ onSelect, disabled = false, embedded = false }: FaqListProps) {
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+    <div
+      id="chatbot-faq"
+      className={
+        embedded ? 'pt-1' : 'max-h-40 shrink-0 overflow-y-auto border-t border-line px-3 py-3'
+      }
+    >
       <p className="text-sm font-medium text-ink">Preguntas frecuentes</p>
       <p className="mt-0.5 text-sm text-muted">Tocá una pregunta o escribí la tuya.</p>
 

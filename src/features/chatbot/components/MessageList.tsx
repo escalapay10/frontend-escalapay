@@ -1,11 +1,16 @@
 import { useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 import { Spinner } from '../../../components/ui/Spinner';
 import type { ChatMessage } from '../chatbot.hooks';
 
 interface MessageListProps {
+  /** Saludo armado en el front: va siempre primero, no se envía al back ni se guarda en el historial. */
+  greeting: string;
   messages: ChatMessage[];
   /** Hay una respuesta en camino: se muestra "Escribiendo…" al final. */
   isSending: boolean;
+  /** Contenido extra al final, en el mismo scroll (las preguntas frecuentes con el chat vacío). */
+  children?: ReactNode;
 }
 
 /**
@@ -53,12 +58,14 @@ function Bubble({ message }: { message: ChatMessage }) {
  * le da la altura y ella baja sola al último mensaje cada vez que llega uno nuevo.
  * `role="log"` hace que el lector de pantalla anuncie los mensajes nuevos sin interrumpir.
  */
-export function MessageList({ messages, isSending }: MessageListProps) {
+export function MessageList({ greeting, messages, isSending, children }: MessageListProps) {
   const listRef = useRef<HTMLDivElement>(null);
 
+  // Baja al último mensaje cuando llega uno nuevo. Con el chat vacío no baja: así el saludo
+  // queda a la vista arriba y las preguntas frecuentes se recorren con el dedo.
   useEffect(() => {
     const list = listRef.current;
-    if (list) list.scrollTop = list.scrollHeight;
+    if (list && (messages.length > 0 || isSending)) list.scrollTop = list.scrollHeight;
   }, [messages.length, isSending]);
 
   return (
@@ -70,6 +77,13 @@ export function MessageList({ messages, isSending }: MessageListProps) {
       tabIndex={0}
       className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-3 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-500"
     >
+      <div className="mr-auto max-w-[85%] rounded-2xl rounded-bl-sm border border-line bg-card px-3 py-2 text-sm text-ink">
+        <p className="break-words whitespace-pre-wrap">
+          <span className="sr-only">Asistente: </span>
+          {greeting}
+        </p>
+      </div>
+
       {messages.map((message) => (
         <Bubble key={message.id} message={message} />
       ))}
@@ -80,6 +94,8 @@ export function MessageList({ messages, isSending }: MessageListProps) {
           <span>Escribiendo…</span>
         </div>
       )}
+
+      {children}
     </div>
   );
 }

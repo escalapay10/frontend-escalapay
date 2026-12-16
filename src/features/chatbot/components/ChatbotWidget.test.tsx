@@ -1,12 +1,22 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sendChatMessage } from '../chatbot.api';
 import type { ChatReply } from '../chatbot.types';
+import { useAuth } from '../../auth/useAuth';
+import { saveChatHistory } from '../chatbot.storage';
 import { CHAT_ERROR_MESSAGES, ChatError } from '../chatError';
 import { ChatbotWidget } from './ChatbotWidget';
 
 vi.mock('../chatbot.api');
+// El widget toma el usuario de la sesión: en los tests simulamos uno sin montar el AuthProvider.
+vi.mock('../../auth/useAuth');
+
+function mockUser(name: string) {
+  vi.mocked(useAuth).mockReturnValue({
+    user: { id: 'user-1', email: 'seba@test.com', name },
+  } as ReturnType<typeof useAuth>);
+}
 
 const reply: ChatReply = { reply: 'Escala Pay es una billetera multimoneda.', provider: 'faq' };
 
@@ -28,6 +38,10 @@ describe('ChatbotWidget', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.mocked(sendChatMessage).mockResolvedValue(reply);
+    mockUser('Sebastián Pérez');
+  });
+  afterEach(() => {
+    window.sessionStorage.clear();
   });
 
   it('arranca cerrado: solo se ve la burbuja', () => {
@@ -51,10 +65,93 @@ describe('ChatbotWidget', () => {
       'true',
     );
     expect(
-      screen.getByText(/No hago operaciones y no recuerdo los mensajes anteriores/),
+      screen.getByText(/No hago operaciones y respondo cada pregunta por separado/),
     ).toBeInTheDocument();
     expect(screen.getByText('Preguntas frecuentes')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '¿Qué es Escala Pay?' })).toBeInTheDocument();
+  });
+
+  it('saluda con el primer nombre y muestra el saludo antes que las preguntas frecuentes', async () => {
+    const user = userEvent.setup();
+    render(<ChatbotWidget />);
+    await user.click(bubble());
+
+    const greeting = screen.getByText(/¡Hola, Sebastián! Soy el asistente de Escala Pay/);
+    const faqTitle = screen.getByText('Preguntas frecuentes');
+    expect(
+      greeting.compareDocumentPosition(faqTitle) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    // El saludo es del front: no se manda al back.
+    expect(sendChatMessage).not.toHaveBeenCalled();
+  });
+
+  it('con el chat vacío, saludo y preguntas comparten un solo scroll (la conversación)', async () => {
+    const user = userEvent.setup();
+    render(<ChatbotWidget />);
+    await user.click(bubble());
+
+    const log = screen.getByRole('log', { name: 'Conversación con el asistente' });
+    expect(within(log).getByText(/Soy el asistente de Escala Pay/)).toBeInTheDocument();
+    expect(within(log).getByRole('button', { name: '¿Qué es Escala Pay?' })).toBeInTheDocument();
+  });
+
+  it('con conversación, las preguntas se abren en una franja aparte, fuera del scroll de la charla', async () => {
+    const user = userEvent.setup();
+    render(<ChatbotWidget />);
+    await user.click(bubble());
+    await user.click(screen.getByRole('button', { name: '¿Qué es Escala Pay?' }));
+    await screen.findByText(reply.reply);
+
+    await user.click(screen.getByRole('button', { name: 'Ver preguntas frecuentes' }));
+
+    const log = screen.getByRole('log', { name: 'Conversación con el asistente' });
+    const faqButton = screen.getByRole('button', { name: '¿Qué monedas puedo utilizar?' });
+    expect(log).not.toContainElement(faqButton);
+  });
+
+  it('sin nombre saluda igual, sin coma ni "undefined"', async () => {
+    mockUser('   ');
+    const user = userEvent.setup();
+    render(<ChatbotWidget />);
+    await user.click(bubble());
+
+    expect(screen.getByText(/^¡Hola! Soy el asistente de Escala Pay/)).toBeInTheDocument();
+  });
+
+  it('después de una respuesta se pueden volver a ver las preguntas frecuentes', async () => {
+    const user = userEvent.setup();
+    render(<ChatbotWidget />);
+    await user.click(bubble());
+    await user.click(screen.getByRole('button', { name: '¿Qué es Escala Pay?' }));
+    await screen.findByText(reply.reply);
+
+    const toggle = screen.getByRole('button', { name: 'Ver preguntas frecuentes' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+
+    expect(screen.getByRole('button', { name: 'Ocultar preguntas frecuentes' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(
+      screen.getByRole('button', { name: '¿Cuánto tiempo dura una cotización?' }),
+    ).toBeEnabled();
+    // La conversación sigue a la vista.
+    expect(screen.getByText(reply.reply)).toBeInTheDocument();
+  });
+
+  it('con una conversación guardada (recarga) la muestra y arranca con las preguntas ocultas', async () => {
+    saveChatHistory('user-1', [
+      { id: '1', role: 'user', text: 'pregunta vieja' },
+      { id: '2', role: 'assistant', text: 'respuesta vieja', provider: 'gemini' },
+    ]);
+    const user = userEvent.setup();
+    render(<ChatbotWidget />);
+    await user.click(bubble());
+
+    expect(screen.getByText('respuesta vieja')).toBeInTheDocument();
+    expect(screen.queryByText('Preguntas frecuentes')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ver preguntas frecuentes' })).toBeInTheDocument();
   });
 
   it('se cierra tocando la burbuja de nuevo', async () => {

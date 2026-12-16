@@ -11,13 +11,29 @@ import type { Currency, Money } from '../types';
  * sin pasarlo por un float, así no se pierde precisión en montos grandes.
  * Un valor que no es numérico se muestra como "—" en lugar de "NaN".
  */
-export function formatMoney(amount: Money | number, currency: Currency): string {
+export interface FormatMoneyOptions {
+  /**
+   * true: muestra el código de la moneda (USD, EUR, ARS) en lugar del símbolo local de es-AR
+   * (US$, EUR, $). Lo usa el dashboard para que las tres monedas se vean igual. Además separa el
+   * código del número con un espacio normal (Intl usa uno duro, U+00A0, que no deja cortar): así,
+   * si el monto no entra, corta entre "ARS" y el número y nunca dentro del número
+   * ("USD 5.00" / "0,00" se leería como cinco dólares). Sin esta opción el resultado no cambia.
+   */
+  code?: boolean;
+}
+
+export function formatMoney(
+  amount: Money | number,
+  currency: Currency,
+  options: FormatMoneyOptions = {},
+): string {
   const value = typeof amount === 'string' ? amount.trim() : amount;
   if (value === '' || Number.isNaN(Number(value))) return '—';
 
-  return new Intl.NumberFormat('es-AR', {
+  const formatted = new Intl.NumberFormat('es-AR', {
     style: 'currency',
     currency,
+    currencyDisplay: options.code ? 'code' : 'symbol',
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(
@@ -25,6 +41,7 @@ export function formatMoney(amount: Money | number, currency: Currency): string 
     // de TypeScript de esta versión todavía no lo reflejan, de ahí el cast.
     value as unknown as number,
   );
+  return options.code ? formatted.replace(/\u00a0/g, ' ') : formatted;
 }
 
 /**

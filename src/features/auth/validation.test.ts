@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  instantConfirmationError,
+  instantEmailError,
+  instantNameError,
   PASSWORD_MIN_LENGTH,
   validateEmail,
   validateLoginPassword,
@@ -84,5 +87,33 @@ describe('validatePasswordConfirmation', () => {
       'Las contraseñas no coinciden.',
     );
     expect(validatePasswordConfirmation('Demo1234', 'Demo1234')).toBeUndefined();
+  });
+});
+
+describe('errores al instante del registro', () => {
+  it('nombre: avisa números, símbolos o el largo máximo, pero no lo incompleto', () => {
+    expect(instantNameError('Caro3')).toMatch(/solo puede tener letras/);
+    expect(instantNameError('ana@mail.com')).toMatch(/solo puede tener letras/);
+    expect(instantNameError('A'.repeat(51))).toMatch(/no puede superar/);
+    // Incompleto o vacío todavía no es un error: se avisa al salir del campo
+    expect(instantNameError('C')).toBeUndefined();
+    expect(instantNameError('')).toBeUndefined();
+    expect(instantNameError('José Pérez')).toBeUndefined();
+  });
+
+  it('email: avisa un espacio o una segunda @, pero no un email incompleto', () => {
+    expect(instantEmailError('caro gmail')).toBe('El email no puede tener espacios.');
+    expect(instantEmailError('caro@gmail@com')).toBe('El email solo puede tener una @.');
+    expect(instantEmailError('caro@gmai')).toBeUndefined();
+    expect(instantEmailError('  caro@gmail.com  ')).toBeUndefined();
+    expect(instantEmailError('')).toBeUndefined();
+  });
+
+  it('confirmación: avisa en cuanto deja de ser el comienzo de la contraseña', () => {
+    expect(instantConfirmationError('Clave123', 'Cla')).toBeUndefined();
+    expect(instantConfirmationError('Clave123', 'Clave123')).toBeUndefined();
+    expect(instantConfirmationError('Clave123', '')).toBeUndefined();
+    expect(instantConfirmationError('Clave123', 'Clx')).toBe('Las contraseñas no coinciden.');
+    expect(instantConfirmationError('Clave123', 'Clave1234')).toBe('Las contraseñas no coinciden.');
   });
 });

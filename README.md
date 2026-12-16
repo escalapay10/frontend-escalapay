@@ -23,24 +23,27 @@ Billetera digital multidivisa (USD, EUR, ARS) pensada para viajeros. Este reposi
 10. [Montos](#montos)
 11. [Operaciones](#operaciones)
 12. [Operaciones con dinero: respuestas perdidas](#operaciones-con-dinero-respuestas-perdidas)
-13. [Testing](#testing)
-14. [Despliegue en Vercel](#despliegue-en-vercel)
-15. [Problemas frecuentes](#problemas-frecuentes)
-16. [Seguridad](#seguridad)
-17. [Limitaciones conocidas](#limitaciones-conocidas)
-18. [Mejoras futuras](#mejoras-futuras)
-19. [Flujo de trabajo](#flujo-de-trabajo)
-20. [Equipo](#equipo)
+13. [Asistente (chat)](#asistente-chat)
+14. [Mails de confirmación (Vercel Function)](#mails-de-confirmación-vercel-function)
+15. [Testing](#testing)
+16. [Despliegue en Vercel](#despliegue-en-vercel)
+17. [Problemas frecuentes](#problemas-frecuentes)
+18. [Seguridad](#seguridad)
+19. [Limitaciones conocidas](#limitaciones-conocidas)
+20. [Mejoras futuras](#mejoras-futuras)
+21. [Flujo de trabajo](#flujo-de-trabajo)
+22. [Equipo](#equipo)
 
 ## Funcionalidades
 
 - **Home público** con la propuesta de Escala Pay, cómo funciona y quiénes somos; con sesión iniciada lleva directo al dashboard.
-- **Registro e inicio de sesión** con validación en vivo de los campos, rutas protegidas y confirmación antes de cerrar sesión.
-- **Dashboard:** saldos en USD, EUR y ARS, valor total estimado de la wallet, operaciones rápidas y tasas de cambio del momento.
+- **Registro e inicio de sesión** con validación en vivo: lo que ya está mal (un número en el nombre, un espacio en el email) se avisa al instante, y lo incompleto, al salir del campo. Rutas protegidas y confirmación antes de cerrar sesión.
+- **Dashboard:** primero los saldos en USD, EUR y ARS (con el código de la moneda, ej. `ARS 8.000.000,00`), después las operaciones rápidas, el valor total estimado de la wallet y las tasas de cambio del momento.
 - **Operaciones:** depositar, comprar divisas (cotizar y confirmar antes de que venza la cotización) y retirar. Una operación nunca se cobra dos veces, aunque se pierda la respuesta.
 - **Movimientos:** historial con filtros por tipo, moneda y fechas, y paginación.
 - **Tasas:** historial por par de monedas con gráfico y períodos de 7, 30 y 90 días o personalizado.
-- **Asistente flotante:** chat de ayuda con preguntas frecuentes, disponible en todas las pantallas con sesión.
+- **Asistente flotante:** chat de ayuda con saludo, preguntas frecuentes siempre a mano y conversación que se conserva al recargar la página. Disponible en todas las pantallas con sesión.
+- **Mails de confirmación:** después de cada depósito, retiro o compra confirmados, el usuario recibe un email (Vercel Function + AWS SES).
 - **Mobile-first y accesible:** probado de 320 px a escritorio, también con letra grande del sistema.
 
 ## Stack
@@ -104,6 +107,20 @@ Los usuarios que registres con el mock se pierden al recargar la página (a prop
 
 Para conectar con el backend real: `VITE_USE_MOCKS=false` y `VITE_API_URL` apuntando a Railway. Después de cambiar un `.env` hay que reiniciar `npm run dev`.
 
+### Variables de la función de mails (solo en Vercel)
+
+Las usa la Vercel Function `api/transaction-email.ts`, que corre en el servidor de Vercel. **No llevan el prefijo `VITE_`**, así que nunca llegan al navegador. No van en el `.env` local: se cargan en _Settings → Environment Variables_ de Vercel, para Production y Preview.
+
+| Variable | Tipo | Descripción |
+| -------- | ---- | ----------- |
+| `EMAIL_FUNCTION_SECRET` | Secreta | Secreto compartido con el backend. El backend lo manda en `Authorization: Bearer` |
+| `AWS_ACCESS_KEY_ID` | Secreta | Clave del usuario IAM con permiso para enviar con SES |
+| `AWS_SECRET_ACCESS_KEY` | Secreta | Clave secreta de ese usuario |
+| `AWS_REGION` | Configuración | Región de SES donde está verificado el remitente (ej. `eu-north-1`) |
+| `SES_FROM_EMAIL` | Configuración | Remitente verificado en SES |
+
+En el backend (Railway) van `EMAIL_FUNCTION_URL` (la URL de la función en producción) y el mismo `EMAIL_FUNCTION_SECRET`.
+
 > **Vercel:** Vite incorpora las variables `VITE_*` en el momento del build. Si cambiás una en _Settings → Environment Variables_, hay que **volver a desplegar** para que tenga efecto.
 
 ## Scripts
@@ -122,6 +139,10 @@ Para conectar con el backend real: `VITE_USE_MOCKS=false` y `VITE_API_URL` apunt
 ## Estructura del proyecto
 
 ```
+api/
+└── transaction-email.ts   Vercel Function: envía el mail de confirmación con AWS SES
+server/
+└── email/          Lógica de la función: validación (Zod), secreto compartido y plantillas del mail
 src/
 ├── app/            Router, providers y página 404
 ├── components/
@@ -136,7 +157,7 @@ src/
 │   ├── operations/ Depósito, compra de divisas y retiro
 │   ├── transactions/ Historial de movimientos con filtros y paginación
 │   ├── rates/      Historial de tasas con gráfico
-│   └── chatbot/    Asistente flotante (POST /chat)
+│   └── chatbot/    Asistente flotante (POST /chat) e historial en sessionStorage
 ├── lib/            apiClient (axios), env, formateo, montos (money), UUID y validación en vivo
 ├── types/          Tipos compartidos con el backend
 ├── styles/         Tokens de diseño (Tailwind)
@@ -154,6 +175,7 @@ src/
 - **Errores por `code`, no por texto.** Cada operación tiene su catálogo de mensajes en español para los `code` del backend. Si llega uno desconocido, se muestra un mensaje genérico y nunca el texto técnico.
 - **Proxy `/api`.** En desarrollo (Vite) y en producción (Vercel) el navegador habla con su mismo origen y el servidor reenvía a Railway, así no depende de la configuración de CORS.
 - **Mobile-first y accesibilidad.** Campos de 16 px (en iOS no hace zoom), botones de al menos 44 px, grillas que bajan de fila cuando no entra el contenido, mensajes de error asociados a cada campo y foco visible para navegar con teclado.
+- **Validación en vivo con criterio.** Lo que ya es seguro que está mal (un número en el nombre, un espacio en el email, una confirmación que dejó de coincidir, un depósito por encima del máximo) se avisa al instante, porque escribir más no lo arregla. Lo incompleto ("C", "caro@gmai", un monto debajo del mínimo) se avisa al salir del campo o al enviar, para no marcar error en la primera letra. Es lo que recomiendan [Nielsen Norman Group](https://www.nngroup.com/articles/hostile-error-messages/) y [Baymard](https://baymard.com/blog/inline-form-validation). El error se va apenas se corrige.
 
 ## Autenticación
 
@@ -189,7 +211,7 @@ La página `/operations` tiene tres pestañas, en este orden: **Depositar**, **C
 
 | Operación | Endpoint | Body | Reglas |
 | --------- | -------- | ---- | ------ |
-| Depósito | `POST /deposits` | `{ currency, amount, idempotencyKey }` | Monto mayor a 0, hasta 2 decimales. Sin mínimo ni máximo. |
+| Depósito | `POST /deposits` | `{ currency, amount, idempotencyKey }` | Mínimos: USD 2, EUR 2, ARS 1.500. Máximos: USD 5.000, EUR 5.000, ARS 8.000.000 (los límites exactos están permitidos). Hasta 2 decimales. |
 | Cotización | `POST /quotes` | `{ sourceCurrency, targetCurrency, amount, mode: "SEND" }` | Mínimos: USD 5, EUR 5, ARS 10.000. Comisión del 1 %, incluida en el monto. Vence a los 60 s. |
 | Compra | `POST /transactions` | `{ type: "BUY", quoteId, idempotencyKey }` | **`type: "BUY"` es obligatorio**: sin ese campo el backend responde `400 VALIDATION_ERROR`. |
 | Retiro | `POST /withdrawals` | `{ currency, amount, idempotencyKey }` | Mínimos: USD 2, EUR 2, ARS 1.000. Saldo suficiente. Sin comisión. |
@@ -215,22 +237,55 @@ Con `VITE_USE_MOCKS=true` se puede probar con montos especiales:
 - `13,13` (depósito, compra y retiro): la operación se hace pero la respuesta se pierde. Al reintentar se confirma y se acredita o descuenta una sola vez.
 - `14,14` (compra): el pedido se pierde antes de llegar. Si se reintenta antes de que venza la cotización, se compra una vez; si se reintenta después del minuto, responde que venció.
 
+## Asistente (chat)
+
+El asistente responde consultas sobre Escala Pay con `POST /chat`. **Al backend se le manda solo el mensaje nuevo** (`{ message }`): ni el historial ni el `userId`. Cada pregunta se responde por separado y no se gastan más tokens por tener una conversación larga.
+
+- **Historial al recargar.** La conversación se guarda en `sessionStorage` con la clave `escalapay.chat.<userId>`, así un usuario no ve la de otro. Sobrevive a la recarga y se borra al cerrar la pestaña. Se guardan como máximo los **últimos 30 mensajes** (`chatbot.storage.ts`).
+- **Lo guardado se valida.** Al leer se valida con Zod (`safeParse`). Si el dato está roto o lo editaron desde las DevTools, el chat arranca vacío en vez de romperse. Si el storage no está disponible, el chat funciona igual, solo en memoria.
+- **Se borra al cerrar sesión.** `clearSession()` (en `AuthContext`) llama a `clearAllChatHistories()`, así se borra tanto al tocar "Cerrar sesión" como cuando el backend responde 401. No se borra al desmontar el componente porque `StrictMode`, en desarrollo, monta y desmonta a propósito y borraría el historial al cargar.
+- **Saludo armado en el front.** El saludo ("¡Hola, {nombre}! Soy el asistente…") no se envía al backend ni se guarda: no gasta tokens ni ocupa lugar de los 30 mensajes.
+- **Preguntas frecuentes siempre a mano.** Con el chat vacío van debajo del saludo, en un solo scroll (pensado para pantallas chicas). Con conversación, se abren y cierran con "Ver preguntas frecuentes".
+- **Límite del backend.** 5 mensajes por minuto por usuario. Con un `429`, el envío se bloquea 60 s con una cuenta regresiva.
+
+## Mails de confirmación (Vercel Function)
+
+La consigna pide enviar un email después de cada transacción con una Vercel Function y el SDK de AWS SES. La función vive en este repositorio (`api/transaction-email.ts`) y la llama el backend:
+
+1. El backend confirma la operación (depósito, retiro o compra) y hace el `COMMIT` en PostgreSQL.
+2. Recién después llama a `POST /api/transaction-email` con el secreto compartido. Solo lo hace para operaciones nuevas: un reintento con la misma clave de idempotencia no manda otro mail. Si la función falla o tarda más de 5 s, la operación **no** se deshace: el mail es un aviso, no parte del movimiento de plata.
+3. La función valida el pedido y envía el mail con `@aws-sdk/client-sesv2` (`SendEmailCommand`, texto y HTML en UTF-8).
+
+| Respuesta | Cuándo |
+| --------- | ------ |
+| `202` `{ messageId }` | El mail se entregó a SES |
+| `400 VALIDATION_ERROR` | El body no es JSON o no cumple el esquema de Zod (`server/email/transactionEmail.schema.ts`) |
+| `401 UNAUTHORIZED` | Falta el secreto o no coincide |
+| `405 METHOD_NOT_ALLOWED` | No es `POST` |
+| `500 INTERNAL_SERVER_ERROR` | Faltan variables de entorno: la función nunca queda abierta |
+| `502 EMAIL_SEND_FAILED` | SES rechazó el envío. En el log queda solo el nombre del error, nunca datos del usuario |
+
+- **El secreto se compara en tiempo constante.** Se comparan los hashes SHA-256 con `timingSafeEqual`, para no dar pistas por el tiempo de respuesta.
+- **El proxy no la tapa.** En `vercel.json`, el rewrite de `/api/*` hacia Railway excluye `transaction-email`, para que esa ruta la atienda la función.
+- **En local no corre.** `npm run dev` (Vite) no ejecuta Vercel Functions: la lógica se prueba con los tests de `server/` y la función con el deploy de Preview de cada PR.
+
 ## Testing
 
-La suite tiene **70 archivos y 559 tests** con Vitest y React Testing Library (entorno jsdom). Cada test está al lado del archivo que prueba (`Archivo.test.tsx`).
+La suite tiene **74 archivos y 621 tests** con Vitest y React Testing Library (entorno jsdom). Cada test está al lado del archivo que prueba (`Archivo.test.tsx`).
 
 | Área | Archivos | Qué cubren |
 | ---- | -------- | ---------- |
 | `lib/` | 5 | Montos en centavos, formato, UUID, cliente HTTP y validación en vivo |
 | `types/` | 1 | Que los tipos de saldos coincidan con el contrato del backend |
 | `app/` y `components/` | 7 | Componentes compartidos (botón, inputs, selector de moneda, Navbar, logo) y la página 404 |
-| `features/auth` | 8 | Login, registro, sesión, rutas protegidas y errores |
+| `features/auth` | 8 | Login, registro (errores al instante y al salir del campo), sesión, rutas protegidas y errores |
 | `features/home` | 3 | Home público |
 | `features/wallet` | 11 | Saldos, total estimado (cálculo con centavos), tasas y dashboard |
-| `features/operations` | 13 | Depósito, compra y retiro: validaciones, errores, idempotencia, respuesta perdida y mocks |
+| `features/operations` | 13 | Depósito, compra y retiro: validaciones, límites del depósito, errores, idempotencia, respuesta perdida y mocks |
 | `features/transactions` | 5 | Filtros, paginación y formato de movimientos |
 | `features/rates` | 9 | Historial de tasas, períodos y gráfico |
-| `features/chatbot` | 8 | Validación del mensaje, límite por minuto y errores del chat |
+| `features/chatbot` | 9 | Validación del mensaje, límite por minuto, errores, historial guardado (recarga, otro usuario, datos rotos), saludo y preguntas frecuentes |
+| `server/` | 3 | Función de mails: validación del pedido, secreto compartido y armado del mail |
 
 Los tests no usan el backend real ni el `.env`: `vite.config.ts` fuerza `VITE_USE_MOCKS=false` para probar la capa de API contra un fetch simulado.
 
@@ -247,7 +302,8 @@ El aviso "jsdom was created N times" es una nota de rendimiento, no un error. En
 
 1. Importar el repositorio en Vercel (framework: Vite).
 2. En _Settings → Environment Variables_ definir `VITE_API_URL` (URL del backend en Railway) y `VITE_USE_MOCKS=false`.
-3. `vercel.json` ya incluye el rewrite que necesita una SPA para que las rutas funcionen al recargar.
+3. Para los mails, cargar también las [variables de la función](#variables-de-la-función-de-mails-solo-en-vercel), en Production y Preview, marcando las secretas como _Sensitive_.
+4. `vercel.json` ya incluye el rewrite que necesita una SPA para que las rutas funcionen al recargar, y el proxy de `/api` hacia Railway (menos `/api/transaction-email`, que es la función).
 
 ## Problemas frecuentes
 
@@ -258,10 +314,13 @@ El aviso "jsdom was created N times" es una nota de rendimiento, no un error. En
 | Un cambio en el `.env` no tiene efecto | Vite lee las variables al arrancar | Reiniciar `npm run dev`; en Vercel, volver a desplegar |
 | 404 al recargar una página en Vercel | Falta el rewrite de la SPA | Verificar que `vercel.json` esté en la raíz del repositorio |
 | El dashboard muestra error en las tasas | El backend respondió 503 porque fallaron los proveedores de tasas | Tocar "Reintentar"; si persiste, revisar el backend |
+| `npx tsc -b` dice `Cannot find module` después de un `git pull` | El pull trajo dependencias nuevas en `package.json`, pero no se instalaron | Ejecutar `npm install` |
 
 ## Seguridad
 
-- **Ninguna clave en el front.** Las claves de los proveedores de tasas, de la IA y de AWS viven solo en el backend. El front solo usa `VITE_API_URL` y `VITE_USE_MOCKS`, que no son secretas.
+- **Ninguna clave en el navegador.** Las claves de los proveedores de tasas y de la IA viven solo en el backend. Las de AWS y el secreto compartido están en las variables de Vercel, sin prefijo `VITE_`: solo las lee la función de mails en el servidor y nunca llegan al navegador. El código del navegador solo usa `VITE_API_URL` y `VITE_USE_MOCKS`, que no son secretas.
+- **Función de mails protegida.** Exige el secreto compartido (comparado en tiempo constante) y valida todo el body con Zod antes de enviar.
+- **Historial del chat acotado.** Se guarda en `sessionStorage` (no en `localStorage`), se valida al leerlo y se borra al cerrar sesión.
 - **Token en cada pedido.** El JWT viaja en `Authorization: Bearer`; si el backend responde 401, se cierra la sesión y se vuelve al login.
 - **Sin detalles internos en pantalla.** Los errores se muestran con mensajes propios según su `code`, nunca con el texto técnico del backend.
 - **Respuestas del chat como texto plano.** React las muestra como texto; nunca se interpretan como HTML.
@@ -274,7 +333,7 @@ El aviso "jsdom was created N times" es una nota de rendimiento, no un error. En
 - **La operación pendiente vive en la memoria de la pantalla.** Ver la limitación en [respuestas perdidas](#operaciones-con-dinero-respuestas-perdidas).
 - **El total estimado es aproximado.** Se calcula con las tasas de referencia del momento; puede diferir en centavos de multiplicar a mano, porque pasa por pesos.
 - **Tasas cuando fallan los proveedores.** Si fallan los dos proveedores y venció la caché del backend, las tasas responden 503 y el front muestra un error con "Reintentar".
-- **Mails en modo Sandbox (backend).** Los correos de confirmación de AWS SES solo llegan a direcciones verificadas.
+- **Mails en modo Sandbox de AWS SES.** La cuenta de SES está en Sandbox: los correos solo llegan a direcciones verificadas en SES (en la misma región que `AWS_REGION`) y hay un máximo de 200 por día. Para mandar a cualquier dirección hay que pedirle a AWS el acceso a producción.
 - **Los mocks viven en memoria.** Los usuarios y operaciones simuladas se pierden al recargar la página.
 
 ## Mejoras futuras
