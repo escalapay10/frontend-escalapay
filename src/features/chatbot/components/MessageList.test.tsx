@@ -11,12 +11,21 @@ const MESSAGES: ChatMessage[] = [
 
 describe('MessageList', () => {
   it('es una región "log" con nombre, para que el lector de pantalla anuncie los mensajes nuevos', () => {
-    render(<MessageList messages={[]} isSending={false} />);
+    render(<MessageList greeting="¡Hola!" messages={[]} isSending={false} />);
     expect(screen.getByRole('log', { name: 'Conversación con el asistente' })).toBeInTheDocument();
   });
 
+  it('muestra el saludo primero, antes que los mensajes', () => {
+    render(<MessageList greeting="¡Hola, Seba!" messages={MESSAGES} isSending={false} />);
+    const greeting = screen.getByText('¡Hola, Seba!');
+    const firstMessage = screen.getByText('¿Qué es Escala Pay?');
+    expect(
+      greeting.compareDocumentPosition(firstMessage) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('muestra cada mensaje con su texto y dice quién habla con texto, no solo con el lado o el color', () => {
-    render(<MessageList messages={MESSAGES} isSending={false} />);
+    render(<MessageList greeting="¡Hola!" messages={MESSAGES} isSending={false} />);
 
     expect(screen.getByText('¿Qué es Escala Pay?')).toBeInTheDocument();
     expect(screen.getByText('Una billetera multimoneda.')).toBeInTheDocument();
@@ -26,7 +35,8 @@ describe('MessageList', () => {
 
     // Prefijos ocultos a la vista (sr-only) pero presentes para los lectores de pantalla.
     expect(screen.getByText('Vos:')).toBeInTheDocument();
-    expect(screen.getByText('Asistente:')).toBeInTheDocument();
+    // Dos "Asistente:": el del saludo y el de la respuesta.
+    expect(screen.getAllByText('Asistente:')).toHaveLength(2);
     expect(screen.getByText('Aviso:')).toBeInTheDocument();
   });
 
@@ -34,6 +44,7 @@ describe('MessageList', () => {
     const attack = '<img src="x" onerror="alert(1)"><script>alert(2)</script>';
     const { container } = render(
       <MessageList
+        greeting="¡Hola!"
         messages={[{ id: '1', role: 'assistant', text: attack, provider: 'openrouter' }]}
         isSending={false}
       />,
@@ -45,10 +56,10 @@ describe('MessageList', () => {
   });
 
   it('mientras espera la respuesta muestra "Escribiendo…"', () => {
-    const { rerender } = render(<MessageList messages={MESSAGES} isSending />);
+    const { rerender } = render(<MessageList greeting="¡Hola!" messages={MESSAGES} isSending />);
     expect(screen.getByText('Escribiendo…')).toBeInTheDocument();
 
-    rerender(<MessageList messages={MESSAGES} isSending={false} />);
+    rerender(<MessageList greeting="¡Hola!" messages={MESSAGES} isSending={false} />);
     expect(screen.queryByText('Escribiendo…')).not.toBeInTheDocument();
   });
 });

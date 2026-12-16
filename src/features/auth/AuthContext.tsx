@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { clearToken, getToken, setToken, setUnauthorizedHandler } from '../../lib/apiClient';
 import type { AuthResponse, LoginRequest, RegisterRequest, User } from '../../types';
+import { clearAllChatHistories } from '../chatbot/chatbot.storage';
 import { getMe, login as loginRequest, register as registerRequest } from './auth.api';
 import { AuthContext } from './auth-context';
 import type { AuthContextValue } from './auth-context';
@@ -30,6 +31,8 @@ function clearSession(): void {
   } catch {
     // nada que hacer si el storage no está disponible
   }
+  // La conversación con el asistente también es del usuario: no queda en el navegador al salir.
+  clearAllChatHistories();
 }
 
 /**

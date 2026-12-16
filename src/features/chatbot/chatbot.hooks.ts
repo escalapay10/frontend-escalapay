@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { randomUUID } from '../../lib/uuid';
 import { sendChatMessage } from './chatbot.api';
+import { loadChatHistory, saveChatHistory } from './chatbot.storage';
 import type { ChatProvider } from './chatbot.types';
 import { CHAT_ERROR_MESSAGES, ChatError, RATE_LIMIT_COOLDOWN_SECONDS } from './chatError';
 import { checkChatMessage } from './messageValidation';
@@ -19,15 +20,19 @@ interface Cooldown {
 
 /**
  * Estado del chat: historial, envío en curso y bloqueo por límite de mensajes.
- * - El historial vive solo en memoria (el backend no guarda ni devuelve conversaciones). Como el
- *   widget se monta una sola vez en AppLayout, se conserva al cambiar de página.
+ * - Con `userId`, el historial se guarda en sessionStorage (chatbot.storage): sobrevive a la recarga,
+ *   se borra al cerrar la pestaña o la sesión. Sin `userId` vive solo en memoria. El backend no
+ *   guarda ni recibe la conversación: se le manda solo el mensaje nuevo.
  * - Si el backend responde 429, se bloquea el envío 60 s con una cuenta regresiva propia
  *   (no manda Retry-After).
  * - Si el componente se desmonta con una respuesta en camino, el pedido se cancela
  *   (AbortController) para no actualizar un estado que ya no existe.
  */
-export function useChat() {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+export function useChat(userId?: string) {
+  // Función en useState: lee el storage una sola vez, al montar, y no en cada render.
+  const [messages, setMessages] = useState<ChatMessage[]>(() =>
+    userId ? loadChatHistory(userId) : [],
+  );
   const [isSending, setIsSending] = useState(false);
   const [cooldown, setCooldown] = useState<Cooldown | null>(null);
 
@@ -46,6 +51,11 @@ export function useChat() {
     }, 1000);
     return () => clearInterval(timer);
   }, [isBlocked]);
+
+  // Cada cambio del historial se guarda (saveChatHistory se queda con los últimos 30).
+  useEffect(() => {
+    if (userId) saveChatHistory(userId, messages);
+  }, [userId, messages]);
 
   useEffect(() => {
     return () => controllerRef.current?.abort();
